@@ -36,10 +36,13 @@ python3 ci/compact-widget.py "$tmp/recovered-preview"
 diff -rq "$tmp/recovered-original/smali" "$tmp/recovered-preview/smali"
 python3 ci/integrate-motion.py "$tmp/recovered-preview" "$tmp/cat-id.txt"
 mkdir -p "$tmp/desktop-classes" "$tmp/android-classes" "$tmp/android-src" "$tmp/extra-dex"
-javac --release 8 -d "$tmp/desktop-classes" $(find upgrade/src upgrade/preview upgrade/test -name '*.java')
+javac --release 8 -encoding UTF-8 -d "$tmp/desktop-classes" $(find upgrade/src upgrade/preview upgrade/test -name '*.java')
 java -cp "$tmp/desktop-classes" tw.mikan.weather.upgrade.SceneEngineTest | tee out/scene-tests.txt
 java -cp "$tmp/desktop-classes" tw.mikan.weather.upgrade.AnimationTest | tee -a out/scene-tests.txt
+java -cp "$tmp/desktop-classes" tw.mikan.weather.upgrade.LayeredSceneTest | tee -a out/scene-tests.txt
 java -Djava.awt.headless=true -cp "$tmp/desktop-classes" tw.mikan.weather.upgrade.WidgetAssets "$tmp/recovered-preview/res/drawable-nodpi"
+# Emit the hashed asset manifest (drawables already generated above; no master images in CI).
+java -cp "$tmp/desktop-classes" tw.mikan.weather.upgrade.WidgetAssets - out/assets | tee -a out/scene-tests.txt
 # Android source is kept in Git; generate the exact existing resource name from recovered layout.
 cp -R upgrade/android/. "$tmp/android-src/"
 python3 - "$tmp/android-src/tw/mikan/weather/upgrade/WidgetMotion.java" "$tmp/cat-id.txt" <<'PYTHON'
@@ -54,7 +57,7 @@ jar="$sdk/platforms/android-35/android.jar"
 if [[ ! -f "$jar" ]]; then
   "$sdk/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35'
 fi
-javac --release 8 -cp "$jar" -d "$tmp/android-classes" $(find upgrade/src "$tmp/android-src" -name '*.java')
+javac --release 8 -encoding UTF-8 -cp "$jar" -d "$tmp/android-classes" $(find upgrade/src "$tmp/android-src" -name '*.java')
 (cd "$tmp/android-classes" && jar cf "$tmp/motion.jar" .)
 "$bt/d8" --min-api 26 --lib "$jar" --output "$tmp/extra-dex" "$tmp/motion.jar"
 test -s "$tmp/extra-dex/classes.dex"

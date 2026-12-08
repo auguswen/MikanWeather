@@ -2,57 +2,208 @@ package tw.mikan.weather.upgrade;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.File;
-import javax.imageio.ImageIO;
+import java.io.FileOutputStream;
+import java.io.OutputStreamWriter;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.ZonedDateTime;
-/** Build-time transparent sprite atlas. No per-frame IPC or background wakeups. */
+import java.util.ArrayList;
+import java.util.List;
+import javax.imageio.ImageIO;
+/**
+ * Build-time transparent sprite atlas and asset-manifest generator. No per-frame IPC or background
+ * wakeups: the atlas is baked once at build time and packaged into the widget drawables.
+ *
+ * <p>Usage: {@code WidgetAssets <drawableOut> [metadataOut] [masters]}<br>
+ * <ul>
+ *   <li>{@code drawableOut}: cat frames (mc_), weather frames (mw_), solar-term frames (ms_),
+ *       flip digits, weekday glyphs and weather icons.</li>
+ *   <li>optional {@code metadataOut}: writes {@code manifest.json} (roles, counts, layer table,
+ *       master hashes).</li>
+ *   <li>optional {@code masters}: also render aspect-correct 1920-wide master scenes.</li>
+ * </ul></p>
+ */
 public final class WidgetAssets {
  static final int FRAMES=16;
- static void save(BufferedImage b, File out,String name)throws Exception {
+ static void save(BufferedImage b,File out,String name)throws Exception {
   if(!ImageIO.write(b,"png",new File(out,name+".png")))throw new IllegalStateException("PNG encoder unavailable");
  }
+ static BufferedImage newImage(int w,int h){return new BufferedImage(w,h,BufferedImage.TYPE_INT_ARGB);}
+
+ /** Bakes one cat's transparent sprite frame at production frame count. */
+ static void catFrame(File out,SceneEngine.Cat cat,SceneEngine.Action action,int i){
+  BufferedImage b=newImage(192,144);
+  Graphics2D g=b.createGraphics();Preview p=new Preview(g);
+  g.scale(.76,.76);
+  double t=i*.125;float phase=i/(float)FRAMES;
+  MotionRig.Pose pose=MotionRig.sample(cat,action,phase,t);
+  float x=120;
+  if(action==SceneEngine.Action.WALK||action==SceneEngine.Action.RUN)x+=17*(float)Math.sin(2*Math.PI*phase);
+  ScenePainter.cat(p,x,112,1,MotionRig.profile(cat),cat,pose);
+  g.dispose();
+  try{save(b,out,"mc_"+cat.ordinal()+"_"+action.ordinal()+"_"+i);}catch(Exception e){throw new IllegalStateException(e);}
+ }
+ static void weatherFrame(File out,int w,int code,int i){
+  BufferedImage b=newImage(320,160);
+  Graphics2D g=b.createGraphics();Preview p=new Preview(g);
+  SceneEngine.Climate c=new SceneEngine.Climate(code,3,Float.NaN);
+  for(WeatherLayer.Particle a:WeatherLayer.sample(c,SceneEngine.Season.SUMMER,SceneEngine.Light.DAY,i*.125)){
+   float x=a.x*320,y=a.y*160;
+   switch(a.kind){
+    case RAIN:p.line(x,y,x-3,y+a.length*160,1,ScenePainter.opacity(0xd5e7ff,a.opacity));break;
+    case SNOW:p.ellipse(x,y,2.5f,2.5f,ScenePainter.opacity(0xffffff,a.opacity));break;
+    case CLOUD:case FOG:p.ovalGradient(x-65,y-12,130,24,ScenePainter.opacity(0xffffff,a.opacity),0x00ffffff);break;
+    default:break;
+   }
+  }
+  g.dispose();
+  try{save(b,out,"mw_"+w+"_"+i);}catch(Exception e){throw new IllegalStateException(e);}
+ }
+ static void termFrame(File out,int s,int i){
+  BufferedImage b=newImage(320,160);
+  Graphics2D g=b.createGraphics();Preview p=new Preview(g);
+  int season=((s+3)%24)/6;float t=i/(float)FRAMES;
+  for(int j=0;j<9;j++){
+   float x=320*WeatherLayer.unit(WeatherLayer.hash(j,s+7)+t*.1);
+   float y=160*WeatherLayer.unit(WeatherLayer.hash(j,s+31)+t*.16);
+   int color=season==0?0xffe5c2:season==1?0xcce8a2:season==2?0xd99539:0xc2d9e9;
+   p.save();p.translate(x,y);p.rotate(360*t+j*29);p.ellipse(-2,-1,4+(s%6)*.3f,2,ScenePainter.opacity(color,.45f));p.restore();
+  }
+  g.dispose();
+  try{save(b,out,"ms_"+s+"_"+i);}catch(Exception e){throw new IllegalStateException(e);}
+ }
+ /** Flip digit tile (0-9) used by the glass flip clock. */
+ static void digit(File out,int d){
+  BufferedImage b=newImage(96,128);
+  Graphics2D g=b.createGraphics();Preview p=new Preview(g);
+  p.rect(2,2,90,122,12,0xc05a7187);
+  p.rect(4,4,86,58,9,0x55ffffff);
+  p.rect(4,64,86,58,9,0x40324359);
+  p.text(String.valueOf(d),24,100,84,0xffffffff);
+  g.dispose();
+  try{save(b,out,"digit_"+d);}catch(Exception e){throw new IllegalStateException(e);}
+ }
+ /** Weekday glyph 0=Mon .. 6=Sun. */
+ static void weekday(File out,int d){
+  String[] glyph={"一","二","三","四","五","六","日"};
+  BufferedImage b=newImage(96,96);
+  Graphics2D g=b.createGraphics();Preview p=new Preview(g);
+  p.rect(2,2,90,90,12,0x80334050);
+  p.text(glyph[d],24,72,64,0xfff3f6ff);
+  g.dispose();
+  try{save(b,out,"weekday_"+d);}catch(Exception e){throw new IllegalStateException(e);}
+ }
+ static void weatherIcon(File out,SceneEngine.Weather w,int night){
+  BufferedImage b=newImage(96,96);
+  Graphics2D g=b.createGraphics();Preview p=new Preview(g);
+  SceneEngine.Climate c=new SceneEngine.Climate(codeFor(w),2,Float.NaN);
+  ScenePainter.weatherIcon(p,48,48,44,c,night==1?Lighting.of(SceneEngine.Light.NIGHT):Lighting.of(SceneEngine.Light.DAY));
+  g.dispose();
+  try{save(b,out,"wicon_"+w.ordinal()+"_"+(night==1?"n":"d"));}catch(Exception e){throw new IllegalStateException(e);}
+ }
+ static int codeFor(SceneEngine.Weather w){
+  switch(w){case CLEAR:return 0;case CLOUD:return 2;case OVERCAST:return 3;case FOG:return 45;
+   case DRIZZLE:return 51;case RAIN:return 61;case HEAVY_RAIN:return 65;case SNOW:return 71;
+   case THUNDER:return 95;default:return -1;}
+ }
+ static BufferedImage masterScene(SceneEngine.Season season,SceneEngine.Light light,String term){
+  int w=1920,h=Math.round(360f*w/1000f);
+  BufferedImage b=newImage(w,h);
+  Graphics2D g=b.createGraphics();g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
+  g.scale(w/1000f,h/360f);
+  Preview p=new Preview(g);
+  SceneEngine.Frame f=new SceneEngine.Frame(SceneEngine.Cat.MON_MIKAN,season,term,light,SceneEngine.Action.WALK,.5f,.4f,1,.3f,.2f,.1f,0);
+  boolean night=light==SceneEngine.Light.NIGHT||light==SceneEngine.Light.DEEP_NIGHT;
+  SceneEngine.Climate c=new SceneEngine.Climate(night?0:2,4,22);
+  FlipClock.Frame clock=FlipClock.at(ZonedDateTime.of(2026,12,8,light==SceneEngine.Light.DAY?14:light==SceneEngine.Light.DAWN?6:light==SceneEngine.Light.DUSK?18:22,0,0,0,java.time.ZoneId.of("Asia/Taipei")));
+  ScenePainter.draw(p,f,c,clock,13.0,"桃園","22°C","多雲");
+  g.dispose();
+  return b;
+ }
+ static String sha256(File f)throws Exception{
+  MessageDigest md=MessageDigest.getInstance("SHA-256");
+  byte[] buf=new byte[8192];try(java.io.FileInputStream in=new java.io.FileInputStream(f)){
+   int n;while((n=in.read(buf))>0)md.update(buf,0,n);
+  }
+  StringBuilder sb=new StringBuilder();for(byte x:md.digest())sb.append(String.format("%02x",x));return sb.toString();
+ }
+ static void writeManifest(File dir,List<String[]> masters,String mastersNote)throws Exception{
+  StringBuilder sb=new StringBuilder();
+  sb.append("{\n");
+  sb.append("  \"schema\": \"mikanweather-2.5d-assets/1\",\n");
+  sb.append("  \"spec\": \"docs/UPGRADE_SPEC.md v2.2\",\n");
+  sb.append("  \"license\": \"Original procedural assets for the private MikanWeather project.\",\n");
+  sb.append("  \"coordinateSystem\": \"logical 1000x360; cat frames 192x144; masters width 1920 aspect-correct\",\n");
+  sb.append("  \"layers\": [\n");
+  DepthLayer[] layers=DepthLayer.BACK_TO_FRONT;
+  for(int i=0;i<layers.length;i++){
+   DepthLayer l=layers[i];
+   sb.append("    {\"order\":").append(l.order).append(",\"name\":\"").append(l.name())
+     .append("\",\"parallax\":").append(l.parallax).append("}").append(i<layers.length-1?",":"").append("\n");
+  }
+  sb.append("  ],\n");
+  sb.append("  \"categories\": {\n");
+  sb.append("    \"catFrames\": {\"prefix\":\"mc_\",\"cats\":7,\"actions\":").append(SceneEngine.Action.values().length)
+    .append(",\"frames\":").append(FRAMES).append(",\"count\":").append(7*SceneEngine.Action.values().length*FRAMES).append("},\n");
+  sb.append("    \"weatherFrames\": {\"prefix\":\"mw_\",\"categories\":10,\"frames\":").append(FRAMES)
+    .append(",\"count\":").append(10*FRAMES).append("},\n");
+  sb.append("    \"solarTermFrames\": {\"prefix\":\"ms_\",\"terms\":24,\"frames\":").append(FRAMES)
+    .append(",\"count\":").append(24*FRAMES).append("},\n");
+  sb.append("    \"flipDigits\": {\"prefix\":\"digit_\",\"count\":10},\n");
+  sb.append("    \"weekdayGlyphs\": {\"prefix\":\"weekday_\",\"count\":7},\n");
+  sb.append("    \"weatherIcons\": {\"prefix\":\"wicon_\",\"count\":").append(SceneEngine.Weather.values().length*2).append("}\n");
+  sb.append("  },\n");
+  sb.append("  \"masterNote\": \"").append(mastersNote.replace("\\","\\\\").replace("\"","\\\"")).append("\",\n");
+  sb.append("  \"masters\": [\n");
+  for(int i=0;i<masters.size();i++){
+   String[] m=masters.get(i);
+   sb.append("    {\"file\":\"").append(m[0]).append("\",\"w\":1920,\"h\":692,\"sha256\":\"").append(m[1]).append("\"}").append(i<masters.size()-1?",":"").append("\n");
+  }
+  sb.append("  ]\n}");
+  try(Writer w=new OutputStreamWriter(new FileOutputStream(new File(dir,"manifest.json")),StandardCharsets.UTF_8)){
+   w.write(sb.toString());
+  }
+ }
  public static void main(String[] args)throws Exception{
-  File out=new File(args[0]);if(!out.mkdirs()&&!out.isDirectory())throw new IllegalStateException("asset directory");
-  for(SceneEngine.Cat cat:SceneEngine.Cat.values())for(SceneEngine.Action action:SceneEngine.Action.values()){
-   for(int i=0;i<FRAMES;i++){
-    BufferedImage b=new BufferedImage(192,144,BufferedImage.TYPE_INT_ARGB);
-    Graphics2D g=b.createGraphics();Preview p=new Preview(g);
-    g.scale(.76,.76);
-    double t=i*.125;float phase=i/(float)FRAMES;
-    MotionRig.Pose pose=MotionRig.sample(cat,action,phase,t);
-    float x=120;
-    if(action==SceneEngine.Action.WALK||action==SceneEngine.Action.RUN)x+=17*(float)Math.sin(2*Math.PI*phase);
-    ScenePainter.cat(p,x,112,1,MotionRig.profile(cat),cat,pose);
-    g.dispose();save(b,out,"mc_"+cat.ordinal()+"_"+action.ordinal()+"_"+i);
-   }
+  if(args.length<1)throw new IllegalArgumentException("drawable output directory required (use '-' to skip drawables)");
+  boolean skipDrawables="-".equals(args[0]);
+  if(skipDrawables&&args.length<2)throw new IllegalArgumentException("metadata directory required when skipping drawables");
+  if(!skipDrawables){
+   File out=new File(args[0]);if(!out.mkdirs()&&!out.isDirectory())throw new IllegalStateException("asset directory");
+   for(SceneEngine.Cat cat:SceneEngine.Cat.values())for(SceneEngine.Action action:SceneEngine.Action.values())
+    for(int i=0;i<FRAMES;i++)catFrame(out,cat,action,i);
+   int[] codes={0,2,3,51,61,65,95,45,71,-1};
+   for(int w=0;w<codes.length;w++)for(int i=0;i<FRAMES;i++)weatherFrame(out,w,codes[w],i);
+   for(int s=0;s<24;s++)for(int i=0;i<FRAMES;i++)termFrame(out,s,i);
+   for(int d=0;d<10;d++)digit(out,d);
+   for(int d=0;d<7;d++)weekday(out,d);
+   for(SceneEngine.Weather w:SceneEngine.Weather.values()){weatherIcon(out,w,0);weatherIcon(out,w,1);}
+   System.out.println("Generated cat/weather/term/digit/weekday/icon assets into "+out);
   }
-  int[] codes={0,2,3,51,61,65,95,45,71,-1};
-  for(int w=0;w<codes.length;w++)for(int i=0;i<FRAMES;i++){
-   BufferedImage b=new BufferedImage(320,160,BufferedImage.TYPE_INT_ARGB);
-   Graphics2D g=b.createGraphics();Preview p=new Preview(g);
-   SceneEngine.Climate c=new SceneEngine.Climate(codes[w],3,Float.NaN);
-   for(WeatherLayer.Particle a:WeatherLayer.sample(c,SceneEngine.Season.SUMMER,SceneEngine.Light.DAY,i*.125)){
-    float x=a.x*320,y=a.y*160;
-    switch(a.kind){
-     case RAIN:p.line(x,y,x-3,y+a.length*160,1,ScenePainter.opacity(0xd5e7ff,a.opacity));break;
-     case SNOW:p.ellipse(x,y,2.5f,2.5f,ScenePainter.opacity(0xffffff,a.opacity));break;
-     case CLOUD:case FOG:p.ovalGradient(x-65,y-12,130,24,ScenePainter.opacity(0xffffff,a.opacity),0x00ffffff);break;
-     default:break;
+
+  if(args.length>=2){
+   File meta=new File(args[1]);if(!meta.mkdirs()&&!meta.isDirectory())throw new IllegalStateException("metadata directory");
+   List<String[]> masters=new ArrayList<>();
+   String note="no master images rendered";
+   if(args.length>=3&&"masters".equalsIgnoreCase(args[2])){
+    File md=new File(meta,"master");if(!md.mkdirs()&&!md.isDirectory())throw new IllegalStateException("master directory");
+    for(SceneEngine.Season s:SceneEngine.Season.values())for(SceneEngine.Light l:SceneEngine.Light.values()){
+     String repTerm=new String[]{"春分","夏至","秋分","冬至"}[s.ordinal()];
+     String name="scene_"+s.name()+"_"+l.name()+".png";
+     save(masterScene(s,l,repTerm),md,name.substring(0,name.length()-4));
+     masters.add(new String[]{name,sha256(new File(md,name))});
     }
+    for(int i=0;i<24;i++){
+     SeasonScene.TermOverlay o=SeasonScene.term(i);
+     String name="term_"+i+"_"+o.name+".png";
+     save(masterScene(o.season,SceneEngine.Light.DAY,o.name),md,name.substring(0,name.length()-4));
+     masters.add(new String[]{name,sha256(new File(md,name))});
+    }
+    note="20 season x lighting masters + 24 solar-term masters, 1920 wide aspect-correct";
    }
-   g.dispose();save(b,out,"mw_"+w+"_"+i);
-  }
-  for(int s=0;s<24;s++)for(int i=0;i<FRAMES;i++){
-   BufferedImage b=new BufferedImage(320,160,BufferedImage.TYPE_INT_ARGB);
-   Graphics2D g=b.createGraphics();Preview p=new Preview(g);
-   int season=((s+3)%24)/6;float t=i/(float)FRAMES;
-   // Seasonal decorative particles only; never imply observed precipitation.
-   for(int j=0;j<9;j++){
-    float x=320*WeatherLayer.unit(WeatherLayer.hash(j,s+7)+t*.1);
-    float y=160*WeatherLayer.unit(WeatherLayer.hash(j,s+31)+t*.16);
-    int color=season==0?0xffe5c2:season==1?0xcce8a2:season==2?0xd99539:0xc2d9e9;
-    p.save();p.translate(x,y);p.rotate(360*t+j*29);p.ellipse(-2,-1,4+(s%6)*.3f,2,ScenePainter.opacity(color,.45f));p.restore();
-   }
-   g.dispose();save(b,out,"ms_"+s+"_"+i);
+   writeManifest(meta,masters,note);
+   System.out.println("Manifest written to "+new File(meta,"manifest.json")+" ("+masters.size()+" masters, "+note+")");
   }
  }
 }

@@ -1,6 +1,23 @@
 package tw.mikan.weather.upgrade;
-/** Shared renderer for Android Canvas and desktop regression preview. Coordinates: 1000x360.
- * Procedural rig artwork is a test stand-in, not final production character art. */
+/**
+ * Shared renderer for the Android Canvas adapter and the desktop regression preview.
+ * Coordinates: 1000x360 logical units. The scene is composed as the seven mandated 2.5D layers
+ * (spec v2.2 section 12), far to near:
+ *
+ * <pre>
+ *   1 SKY        sky gradient, sun/moon, stars, distant clouds   (small parallax)
+ *   2 FAR        far mountain ridges + atmospheric haze
+ *   3 MID        mid-ground terrain, season + solar-term scenery
+ *   4 FOREGROUND near ground and (in a later pass) occluding plants
+ *   5 CAT        independent cartoon cat + ground contact shadow
+ *   6 FX         realistic weather particles, fog, light (back/front sub-passes)
+ *   7 UI         transparent glass flip clock + information panel (fixed, no parallax)
+ * </pre>
+ *
+ * <p>Weather and nature layers are rendered realistically; the cat keeps its own cartoon style.
+ * Procedural rig artwork remains regression stand-in quality, not final hand-painted art, but it is
+ * animated, layered and depth-correct rather than a single flat image.</p>
+ */
 public final class ScenePainter {
  public interface Surface {
   void save(); void restore(); void translate(float x,float y); void rotate(float degrees); void scale(float x,float y);
@@ -11,40 +28,273 @@ public final class ScenePainter {
   void polygon(float[] xy,int color);
   void text(String text,float x,float y,float size,int color);
  }
+ static final float W=1000, H=360;
  static int rgb(int color){return 0xff000000|color;}
  static int opacity(int color,float a){return (Math.max(0,Math.min(255,Math.round(a*255)))<<24)|(color&0xffffff);}
  static int shade(int c,float a){return rgb((Math.min(255,Math.round(((c>>16)&255)*a))<<16)|(Math.min(255,Math.round(((c>>8)&255)*a))<<8)|Math.min(255,Math.round((c&255)*a)));}
+ static int lerp(int a,int b,float t){
+  t=Math.max(0,Math.min(1,t));
+  int ar=(a>>16)&255,ag=(a>>8)&255,ab=a&255,br=(b>>16)&255,bg=(b>>8)&255,bb=b&255;
+  return rgb((Math.round(ar+(br-ar)*t)<<16)|(Math.round(ag+(bg-ag)*t)<<8)|Math.round(ab+(bb-ab)*t));
+ }
+ static float windNorm(SceneEngine.Climate w){return Float.isFinite(w.wind)?Math.max(0,Math.min(1,w.wind/20)):.0f;}
+
  public static void draw(Surface g,SceneEngine.Frame frame,SceneEngine.Climate climate,FlipClock.Frame clock,double seconds,String city,String temperature,String condition){
-  int tint=frame.light==SceneEngine.Light.DEEP_NIGHT?0x8a112544:frame.light==SceneEngine.Light.NIGHT?0x60182a50:frame.light==SceneEngine.Light.DUSK?0x40e4a264:frame.light==SceneEngine.Light.DAWN?0x37e6b98c:0x00000000;
-  g.rect(0,0,1000,360,0,tint);
-  for(WeatherLayer.Particle p:WeatherLayer.sample(climate,frame.season,frame.light,seconds)){
-   float x=p.x*1000,y=p.y*360;switch(p.kind){
-    case RAIN:g.line(x,y,x-6-p.angle*.35f,y+p.length*360,1.3f,opacity(0xd5e7ff,p.opacity));break;
-    case SNOW:g.ellipse(x,y,4+p.length*200,4+p.length*200,opacity(0xffffff,p.opacity));break;
-    case CLOUD:case FOG:g.ovalGradient(x-p.length*380,y-28,p.length*760,56,opacity(0xf4f9ff,p.opacity),0x00ffffff);break;
-    case LEAF:case PETAL:g.save();g.translate(x,y);g.rotate(p.angle);g.ellipse(-5,-2,10,5,opacity(p.kind==WeatherLayer.Kind.LEAF?0xe6a142:0xffb9d5,p.opacity));g.restore();break;
-    case HEAT:g.line(x,y,x+p.length*120,y-2,1.2f,opacity(0xffffff,p.opacity));break;
-    case STAR:g.ellipse(x,y,2,2,opacity(0xffffff,p.opacity));break;
+  Camera cam=Camera.drift(seconds,windNorm(climate));
+  Lighting light=Lighting.of(frame.light);
+  SeasonScene season=SeasonScene.of(frame.season);
+  SeasonScene.TermOverlay term=SeasonScene.termByName(frame.term);
+  WeatherLayer.Partition fx=WeatherLayer.sampleLayered(climate,frame.season,frame.light,seconds);
+  drawSky(g,cam,light,climate,frame,seconds);
+  drawFar(g,cam,season,light,seconds);
+  drawMid(g,cam,season,term,light,climate,seconds);
+  drawGround(g,cam,season,climate,light,seconds);
+  drawParticles(g,cam,fx.back,climate,season,light,seconds,DepthLayer.FX);
+  drawCatLayer(g,cam,frame,light,seconds);
+  drawForeground(g,cam,season,climate,light,seconds);
+  drawParticles(g,cam,fx.front,climate,season,light,seconds,DepthLayer.FX);
+  drawLightning(g,climate,seconds);
+  drawGrade(g,light,climate,seconds);
+  drawUi(g,clock,frame,climate,light,seconds,city,temperature,condition);
+ }
+
+ /* ---- Layer 1: sky, sun/moon, stars, distant clouds ---- */
+ static void drawSky(Surface g,Camera cam,Lighting light,SceneEngine.Climate climate,SceneEngine.Frame frame,double seconds){
+  g.save();g.translate(cam.offsetX(DepthLayer.SKY,40),cam.offsetY(DepthLayer.SKY,10));
+  vertical(g,-80,-40,W+160,H*1.25f,light.skyTop,light.skyMid,light.skyHorizon,28);
+  if(light.starAlpha>0){
+   for(int i=0;i<44;i++){
+    float sx=WeatherLayer.hash(i,1)*W, sy=WeatherLayer.hash(i,2)*H*.52f;
+    float tw=.55f+.45f*(float)Math.abs(Math.sin(seconds*.9+i));
+    float r=1.2f+2.2f*WeatherLayer.hash(i,3);
+    g.ellipse(sx,sy,r,r,opacity(0xf4f8ff,light.starAlpha*tw*.9f));
    }
   }
-  g.rect(0,0,1000,360,0,opacity(0xf4f7ff,WeatherLayer.lightning(climate.weather,seconds)));
-  MotionRig.Pose pose=MotionRig.sample(frame.cat,frame.action,frame.phase,seconds);MotionRig.Profile f=MotionRig.profile(frame.cat);
-  float cx=398+(frame.x-.18f)/.64f*245;
-  cat(g,cx,278,frame.direction,f,frame.cat,pose);
-  g.rect(19,24,355,186,19,0x8033485c);g.rect(24,29,345,80,14,0x22ffffff);
-  drawDigits(g,clock.time,37,42,59,77,55);drawDigits(g,clock.date,36,143,27,36,20);
-  g.text(clock.weekday,37,196,17,0xfff3f6ff);
-  g.rect(723,24,252,186,19,0x8033485c);g.rect(728,29,242,58,14,0x22ffffff);
-  g.text(city,742,63,22,0xfff3f6ff);g.text(temperature,742,130,51,0xffffffff);g.text(condition,742,163,18,0xfff3f6ff);g.text(frame.term,742,192,18,0xfff3f6ff);
+  float sx=light.sunX*W, sy=light.sunY*H;
+  if(light.night()){
+   g.ovalGradient(sx-90,sy-90,180,180,opacity(0xdfe7ff,.16f),0x00ffffff);
+   g.ovalGradient(sx-light.sunRadius,sy-light.sunRadius,light.sunRadius*2,light.sunRadius*2,0xffe6eeff,0xffc3cfe8);
+   g.ellipse(sx-6,sy-5,10,10,opacity(0x9fb0c8,.5f));g.ellipse(sx+4,sy+3,6,6,opacity(0x9fb0c8,.4f));
+  }else{
+   float glow=light.warmth>.4f?.34f:.22f;
+   g.ovalGradient(sx-170,sy-170,340,340,opacity(light.sunColor,glow),0x00ffffff);
+   g.ovalGradient(sx-light.sunRadius,sy-light.sunRadius,light.sunRadius*2,light.sunRadius*2,0xfffff6df,light.sunColor);
+  }
+  float drift=WeatherLayer.unit(frame.cloudOffset*.6+seconds*.004);
+  for(int i=0;i<6;i++){
+   float cx=WeatherLayer.unit(WeatherLayer.hash(i,11)+drift+i*.18f)*W*1.1f-60;
+   float cy=40+WeatherLayer.hash(i,12)*H*.22f;
+   float cw=200+180*WeatherLayer.hash(i,13);
+   int cloudTint=lerp(0xf3f7ff,light.skyHorizon,.35f);
+   g.ovalGradient(cx-cw/2,cy-30,cw,64,opacity(cloudTint,.42f+.18f*WeatherLayer.hash(i,14)),0x00ffffff);
+  }
+  g.restore();
  }
+
+ /* ---- Layer 2: far mountains + haze ---- */
+ static void drawFar(Surface g,Camera cam,SeasonScene season,Lighting light,double seconds){
+  g.save();g.translate(cam.offsetX(DepthLayer.FAR,74),cam.offsetY(DepthLayer.FAR,18));
+  g.rect(-100,148,W+200,150,0,opacity(season.farHaze,.55f));
+  ridge(g,168,58,shade(season.farTone,.72f),1.1f,seconds);
+  ridge(g,196,44,season.farTone,2.3f,seconds);
+  if(season.season==SceneEngine.Season.WINTER){
+   ridge(g,196,44,lerp(season.farTone,0xffffff,.5f),2.3f,seconds);
+  }
+  g.rect(-100,150,W+200,80,0,opacity(season.farHaze,.22f));
+  g.restore();
+ }
+
+ static void ridge(Surface g,float base,float amp,int color,float phase,double seconds){
+  int seg=16;float[] pts=new float[(seg+3)*2];int k=0;
+  pts[k++]=-120;pts[k++]=H;
+  for(int i=0;i<=seg;i++){
+   float x=-120+(W+240f)*i/seg;
+   float y=base-amp*(.45f+.55f*(float)Math.abs(Math.sin(i*1.25+phase+seconds*.01)));
+   pts[k++]=x;pts[k++]=y;
+  }
+  pts[k++]=W+120;pts[k++]=H;
+  g.polygon(pts,color);
+ }
+
+ /* ---- Layer 3: mid terrain + season / solar-term scenery ---- */
+ static void drawMid(Surface g,Camera cam,SeasonScene season,SeasonScene.TermOverlay term,Lighting light,SceneEngine.Climate climate,double seconds){
+  g.save();g.translate(cam.offsetX(DepthLayer.MID,116),cam.offsetY(DepthLayer.MID,28));
+  vertical(g,-80,215,W+160,150,season.midTone,season.groundTone,shade(season.groundDeep,.8f),12);
+  if(term.intensity>0)g.rect(-80,150,W+160,120,0,opacity(term.accent,term.intensity*.16f));
+  float wind=windNorm(climate);
+  int trees=20;
+  for(int i=0;i<trees;i++){
+   float x=WeatherLayer.hash(i,31)*W;
+   float sway=(float)Math.sin(seconds*1.6+i+wind*4)*wind*10f;
+   float h=18+22*WeatherLayer.hash(i,32);
+   int tc=shade(season.foliage,.75f+.2f*WeatherLayer.hash(i,33));
+   g.line(x,235,x+sway,235-h,3f+1.5f*WeatherLayer.hash(i,34),tc);
+   g.ellipse(x+sway-8,235-h-8,16,16,opacity(tc,.9f));
+  }
+  g.restore();
+ }
+
+ /* ---- Layer 4a: near ground band (behind cat) ---- */
+ static void drawGround(Surface g,Camera cam,SeasonScene season,SceneEngine.Climate climate,Lighting light,double seconds){
+  g.save();g.translate(cam.offsetX(DepthLayer.FOREGROUND,150),cam.offsetY(DepthLayer.FOREGROUND,34));
+  vertical(g,-80,250,W+160,150,season.groundTone,season.groundDeep,shade(season.groundDeep,.7f),10);
+  for(int i=0;i<26;i++){
+   float x=WeatherLayer.hash(i,41)*W, y=262+WeatherLayer.hash(i,42)*92;
+   g.line(x,y,x+30+40*WeatherLayer.hash(i,43),y,1f,opacity(0xffffff,.05f+.05f*WeatherLayer.hash(i,44)));
+  }
+  boolean wet=climate.precipitation()&&climate.weather!=SceneEngine.Weather.SNOW;
+  if(wet){
+   for(int i=0;i<14;i++){
+    float x=WeatherLayer.hash(i,51)*W, y=280+WeatherLayer.hash(i,52)*70;
+    g.line(x,y,x+40+60*WeatherLayer.hash(i,53),y-2,1.2f,opacity(0xcfe6ff,.10f+.10f*WeatherLayer.hash(i,54)));
+   }
+  }
+  if(climate.weather==SceneEngine.Weather.SNOW||climate.cold()){
+   for(int i=0;i<18;i++){
+    float x=WeatherLayer.hash(i,61)*W, y=290+WeatherLayer.hash(i,62)*66;
+    g.ovalGradient(x-24,y-6,48,14,opacity(0xffffff,.5f),0x00ffffff);
+   }
+  }
+  g.restore();
+ }
+
+ /* ---- Layer 5: cat + contact shadow ---- */
+ static void drawCatLayer(Surface g,Camera cam,SceneEngine.Frame frame,Lighting light,double seconds){
+  g.save();g.translate(cam.offsetX(DepthLayer.CAT,172),cam.offsetY(DepthLayer.CAT,42));
+  float cx=398+(frame.x-.18f)/.64f*245;
+  g.ovalGradient(cx-92,300,184,28,opacity(light.shadowColor,light.shadowStrength*.55f),0x00ffffff);
+  MotionRig.Pose pose=MotionRig.sample(frame.cat,frame.action,frame.phase,seconds);
+  MotionRig.Profile f=MotionRig.profile(frame.cat);
+  cat(g,cx,278,frame.direction,f,frame.cat,pose);
+  g.restore();
+ }
+
+ /* ---- Layer 4b: foreground occluders drawn over the cat's feet ---- */
+ static void drawForeground(Surface g,Camera cam,SeasonScene season,SceneEngine.Climate climate,Lighting light,double seconds){
+  g.save();g.translate(cam.offsetX(DepthLayer.FOREGROUND,196),cam.offsetY(DepthLayer.FOREGROUND,46));
+  float wind=windNorm(climate);
+  int blades=46;
+  for(int i=0;i<blades;i++){
+   float x=-40+(W+80f)*i/blades+WeatherLayer.hash(i,71)*14;
+   float baseY=H-4-WeatherLayer.hash(i,72)*18;
+   float h=22+34*WeatherLayer.hash(i,73);
+   float sway=(float)Math.sin(seconds*2.1+i*.7+wind*5)* (4+22*wind);
+   int tc=shade(season.foliage,.5f+.35f*WeatherLayer.hash(i,74));
+   g.line(x,baseY,x+sway,baseY-h,2.2f+1.6f*WeatherLayer.hash(i,75),tc);
+  }
+  g.ovalGradient(-60,H-26,220,60,opacity(shade(season.foliage,.5f),.6f),0x00ffffff);
+  g.ovalGradient(W-160,H-26,220,60,opacity(shade(season.foliage,.5f),.6f),0x00ffffff);
+  g.restore();
+ }
+
+ /* ---- Layer 6: weather FX (front or back sub-pass) ---- */
+ static void drawParticles(Surface g,Camera cam,WeatherLayer.Particle[] particles,SceneEngine.Climate climate,SeasonScene season,Lighting light,double seconds,DepthLayer layer){
+  for(WeatherLayer.Particle p:particles){
+   float dx=cam.offsetX(layer,210*p.depth), dy=cam.offsetY(layer,52*p.depth);
+   float x=p.x*W+dx, y=p.y*H+dy;
+   switch(p.kind){
+    case RAIN: g.line(x,y,x-7-p.angle*.5f-(1-p.depth)*8,y+p.length*H*2.2f,1.1f+1.6f*p.depth,opacity(0xd5e7ff,p.opacity)); break;
+    case SNOW: g.ellipse(x,y,3f+4f*p.depth,3f+4f*p.depth,opacity(0xffffff,p.opacity)); break;
+    case FOG: case MIST: { float w=p.length*W*.7f; g.ovalGradient(x-w/2,y-22,w,46,opacity(0xf4f9ff,p.opacity*(p.kind==WeatherLayer.Kind.MIST?.8f:.55f)),0x00ffffff);} break;
+    case CLOUD: { float w=p.length*W*.7f; g.ovalGradient(x-w/2,y-30,w,70,opacity(0xf3f7ff,p.opacity),0x00ffffff);} break;
+    case LEAF: case PETAL: g.save();g.translate(x,y);g.rotate(p.angle);g.ellipse(-6,-2.5f,12,5,opacity(p.kind==WeatherLayer.Kind.LEAF?0xe6a142:0xffb9d5,p.opacity));g.restore(); break;
+    case HEAT: g.line(x,y,x+3*((float)Math.sin(seconds*4+x)),y-10,1.1f,opacity(0xffffff,p.opacity)); break;
+    case STAR: g.ellipse(x,y,1.8f,1.8f,opacity(0xffffff,p.opacity)); break;
+    case SPLASH: { float s=p.length*W; g.line(x-s,y,x-s*.4f,y-4-8*p.opacity,1.3f,opacity(0xdfefff,p.opacity)); g.line(x+s*.4f,y-4-8*p.opacity,x+s,y,1.3f,opacity(0xdfefff,p.opacity)); } break;
+    case RIPPLE: { float r=p.length*W; g.ellipse(x-r/2,y-1.5f,r,3f,opacity(0xbfe0ff,p.opacity)); g.ellipse(x-r/4,y-.8f,r/2,1.8f,opacity(0xffffff,p.opacity*.6f)); } break;
+    case WIND: g.line(x,y,x+p.length*W,y-3,1.2f,opacity(0xffffff,p.opacity)); break;
+    case FROST: g.ellipse(x,y,1.6f,1.6f,opacity(0xffffff,p.opacity)); g.line(x-3,y,x+3,y,.8f,opacity(0xdfefff,p.opacity*.7f)); break;
+    case GLOW: { float w=p.length*W; g.ovalGradient(x-w/2,y-w/2,w,w,opacity(0xdfe7ff,p.opacity),0x00ffffff);} break;
+    default: break;
+   }
+  }
+ }
+
+ static void drawLightning(Surface g,SceneEngine.Climate climate,double seconds){
+  float flash=WeatherLayer.lightning(climate.weather,seconds);
+  if(flash>0)g.rect(0,0,W,H,0,opacity(0xf4f7ff,flash));
+ }
+
+ /* ---- whole-scene grade (ambient light + warmth); never over the UI ---- */
+ static void drawGrade(Surface g,Lighting light,SceneEngine.Climate climate,double seconds){
+  if(light.ambient!=0)g.rect(0,0,W,H,0,light.ambient);
+  float warm=Math.max(0,light.warmth-.35f);
+  if(warm>0)g.rect(0,0,W,H,0,opacity(0xffb060,warm*.10f));
+  // soft top/bottom depth shading
+  g.rect(0,0,W,26,0,opacity(0x000000,.18f));
+  g.rect(0,H-20,W,20,0,opacity(0x000000,.22f));
+  if(climate.hot())g.rect(0,H*.55f,W,H*.45f,0,opacity(0xffe0a0,.05f));
+ }
+
+ /* ---- Layer 7: fixed transparent glass UI (no parallax) ---- */
+ static void drawUi(Surface g,FlipClock.Frame clock,SceneEngine.Frame frame,SceneEngine.Climate climate,Lighting light,double seconds,String city,String temperature,String condition){
+  glassPanel(g,18,20,372,196);
+  drawDigits(g,clock.time,34,38,64,66,52);
+  drawDigits(g,clock.date,34,122,30,34,21);
+  float wp=clock.weekdayPhase;String wd=wp<.5f?clock.previousWeekday:clock.weekday;
+  g.text(wd==null?"":wd,34,192,17,0xffeef3ff);
+  g.text(frame.term==null?"":frame.term,34,212,15,opacity(0xd8e6ff,.95f));
+
+  glassPanel(g,690,20,292,196);
+  weatherIcon(g,928,54,26,climate,light);
+  g.text(city==null?"":city,708,60,21,0xfff3f6ff);
+  g.text(temperature==null?"":temperature,708,120,46,0xffffffff);
+  g.text(condition==null?"":condition,708,152,17,0xffeef3ff);
+  g.text(frame.season==null?"":seasonLabel(frame.season),708,178,15,opacity(0xd8e6ff,.95f));
+  g.text(frame.term==null?"":frame.term,708,200,15,opacity(0xd8e6ff,.95f));
+ }
+
+ static void glassPanel(Surface g,float x,float y,float w,float h){
+  g.rect(x,y,w,h,20,0x8a223040);
+  g.rect(x+2,y+2,w-4,h*.52f,17,0x26ffffff);
+  g.line(x+8,y+h*.5f,x+w-8,y+h*.5f,1f,0x1affffff);
+  g.line(x+6,y+6,x+w-6,y+6,1.4f,0x40ffffff);
+  g.line(x+6,y+h-6,x+w-6,y+h-6,1f,0x33000000);
+ }
+
+ static void weatherIcon(Surface g,float x,float y,float size,SceneEngine.Climate w,Lighting light){
+  boolean night=light.night();
+  SceneEngine.Weather weather=w.weather;
+  if(weather==SceneEngine.Weather.CLEAR){
+   if(night){g.ovalGradient(x-size*.5f,y-size*.5f,size,size,0xffe9efff,0xffb9c6e4);}
+   else{g.ovalGradient(x-size*.5f,y-size*.5f,size,size,0xffffe9a8,0xffffb84d);}
+   return;
+  }
+  int cloud=0xf2f6ff;
+  g.ovalGradient(x-size*.6f,y,size*.9f,size*.62f,opacity(cloud,.95f),opacity(cloud,.4f));
+  g.ovalGradient(x,y-size*.15f,size*.9f,size*.62f,opacity(cloud,.95f),opacity(cloud,.4f));
+  if(weather==SceneEngine.Weather.RAIN||weather==SceneEngine.Weather.DRIZZLE||weather==SceneEngine.Weather.HEAVY_RAIN||weather==SceneEngine.Weather.THUNDER){
+   for(int i=0;i<3;i++)g.line(x-size*.3f+i*size*.3f,y+size*.5f,x-size*.42f+i*size*.3f,y+size*.95f,1.4f,0xbfd5e7ff);
+  }
+  if(weather==SceneEngine.Weather.SNOW)
+   for(int i=0;i<3;i++)g.ellipse(x-size*.3f+i*size*.3f,y+size*.6f,3,3,0xffffffff);
+  if(weather==SceneEngine.Weather.THUNDER)g.line(x+size*.1f,y+size*.1f,x-size*.1f,y+size*.7f,2f,0xffffd24d);
+  if(weather==SceneEngine.Weather.FOG)
+   for(int i=0;i<3;i++)g.line(x-size*.6f,y+size*.3f+i*size*.22f,x+size*.6f,y+size*.3f+i*size*.22f,1.4f,0xaedfe8f2);
+ }
+
+ static String seasonLabel(SceneEngine.Season s){
+  switch(s){case SPRING:return "春";case SUMMER:return "夏";case AUTUMN:return "秋";default:return "冬";}
+ }
+
+ /* ---- helpers ---- */
+ static void vertical(Surface g,float x,float y,float w,float h,int top,int mid,int bottom,int steps){
+  for(int i=0;i<steps;i++){
+   float t=i/(float)(steps-1);
+   int c=t<.5f?lerp(top,mid,t*2):lerp(mid,bottom,(t-.5f)*2);
+   g.rect(x,y+h*i/steps,w,h/steps+1,0,rgb(c));
+  }
+ }
+
  static void drawDigits(Surface g,FlipClock.Digit[] ds,float x,float y,float w,float h,float size){
   for(FlipClock.Digit d:ds){if(!Character.isDigit(d.newValue)){g.text(String.valueOf(d.newValue),x+w*.3f,y+h*.72f,size,0xffffffff);x+=w*.48f;continue;}
-   g.rect(x,y,w-4,h,7,0x905a7187);g.rect(x+2,y+2,w-8,h*.46f,5,0x55ffffff);g.rect(x+2,y+h*.5f,w-8,h*.47f,5,0x50324359);
+   g.rect(x,y,w-4,h,7,0x905a7187);g.rect(x+2,y+2,w-8,h*.46f,5,0x3dffffff);g.rect(x+2,y+h*.5f,w-8,h*.47f,5,0x50324359);
    g.text(String.valueOf(d.newValue),x+w*.2f,y+h*.73f,size,0xffffffff);
    if(d.phase<1){float squeeze=(float)Math.abs(Math.cos(Math.PI*d.phase));g.save();g.translate(x,y+h*.5f);g.scale(1,Math.max(.035f,squeeze));g.rect(0,-h*.5f,w-4,h,6,0xff7790a7);g.text(String.valueOf(d.phase<.5?d.oldValue:d.newValue),w*.2f,h*.23f,size,0xffffffff);g.restore();}
    g.line(x+1,y+h*.5f,x+w-5,y+h*.5f,1.5f,0xa0223447);x+=w;
   }
  }
+
  static void limb(Surface g,float x,float y,float length,float hip,float knee,int coat,int paw){
   g.save();g.translate(x,y);g.rotate(hip);g.ovalGradient(-9,-5,18,length*.62f,shade(coat,1.15f),shade(coat,.65f));g.translate(0,length*.49f);g.rotate(knee);g.ovalGradient(-8,-4,16,length*.56f,shade(coat,1.1f),shade(coat,.7f));g.ellipse(-10,length*.44f,22,10,paw);g.restore();
  }

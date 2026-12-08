@@ -1,0 +1,6 @@
+# Bulk, deterministically regenerable binary assets are kept out of Git to keep the
+# private repository lean. Regenerate with ci/build-assets.ps1 (Windows) or
+# ci/build-assets.sh (macOS/Linux/Codemagic). The tracked meta/manifest.json records
+# counts, the layer table and SHA-256 hashes so any regenerated set can be verified.
+drawable/
+meta/master/

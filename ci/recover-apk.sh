@@ -31,6 +31,7 @@ printf '%s  %s\n' '66cf4524a4a45a7f56567d08b2c9b6ec237bcdd78cee69fd4a59c8a0243ae
 java -jar "$tmp/apktool.jar" d -f "$orig" -o "$tmp/recovered-original"
 tar -czf out/recovered-original.tar.gz -C "$tmp" recovered-original
 java -jar "$tmp/apktool.jar" d -f -s "$preview" -o "$tmp/recovered-preview"
+python3 ci/compact-widget.py "$tmp/recovered-preview"
 tar -czf out/recovered-preview.tar.gz -C "$tmp" recovered-preview
 diff -ru "$tmp/recovered-original/res/layout" "$tmp/recovered-preview/res/layout" > out/widget-layout.diff || test "$?" -eq 1
 java -jar "$tmp/apktool.jar" b --aapt "$bt/aapt2" "$tmp/recovered-preview" -o "$tmp/unsigned.apk"

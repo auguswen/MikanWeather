@@ -23,11 +23,15 @@ jobs:
       - name: Check input availability
         id: inputs
         run: |
+          if [[ ! -f MikanWeather_original.apk && -f 'MikanWeather_original(3).apk' ]]; then
+            cp -- 'MikanWeather_original(3).apk' MikanWeather_original.apk
+          fi
           if [[ -f MikanWeather_original.apk && -f MikanWeather_1.1_preview.apk ]]; then
             echo 'ready=true' >> "$GITHUB_OUTPUT"
           else
             echo 'ready=false' >> "$GITHUB_OUTPUT"
-            echo '::notice::Upload both original and preview APK files to repository root.'
+            echo '::error::Both APK inputs are required.'
+            exit 1
           fi
       - uses: actions/setup-java@v4
         if: steps.inputs.outputs.ready == 'true'

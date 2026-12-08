@@ -1,0 +1,6 @@
+Local JDK 21 with --release 8:
+PASS: weekday rollover, 24 solar terms, 4 seasons, independent weather, motion offsets, bounds, rain reaction, unknown inputs
+PASS: 7 independent rig profiles, all pose states finite, articulated walking, moving weather particles, lightning gating, midnight/date/weekday flip.
+PASS: 168 rendered frames, 24 unique first-day frames
+Original APK SHA256: 3e114d8d9cbf24cb003c5039d7386cf58cae26e83feee748b709f3cd8ac98a1c (matches MikanWeather.apk)
+Android SDK compile, original DEX integration, launcher rendering, real-time weather, final artwork and device testing: NOT RUN.

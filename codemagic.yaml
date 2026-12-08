@@ -1,0 +1,14 @@
+workflows:
+  mikan-recovery:
+    name: MikanWeather APK recovery
+    instance_type: mac_mini_m2
+    max_build_duration: 20
+    scripts:
+      - name: Recover and rebuild original APK resources
+        script: |
+          bash ci/recover-apk.sh
+    artifacts:
+      - out/*.apk
+      - out/*.txt
+      - out/*.tar.gz
+      - out/*.diff

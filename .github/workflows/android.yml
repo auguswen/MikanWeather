@@ -1,0 +1,93 @@
+name: MikanWeather APK recovery and build
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '**.apk'
+      - 'SHA256SUMS'
+      - '.github/workflows/android.yml'
+permissions:
+  contents: read
+jobs:
+  recover-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      APKTOOL_VERSION: '2.12.1'
+      SIGNING_KEY_B64: ${{ secrets.MIKAN_KEYSTORE_BASE64 }}
+      SIGNING_PASSWORD: ${{ secrets.MIKAN_KEYSTORE_PASSWORD }}
+      SIGNING_ALIAS: ${{ secrets.MIKAN_KEY_ALIAS }}
+      SIGNING_KEY_PASSWORD: ${{ secrets.MIKAN_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check input availability
+        id: inputs
+        run: |
+          if [[ -f MikanWeather_original.apk && -f MikanWeather_1.1_preview.apk ]]; then
+            echo 'ready=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'ready=false' >> "$GITHUB_OUTPUT"
+            echo '::notice::Upload both original and preview APK files to repository root.'
+          fi
+      - uses: actions/setup-java@v4
+        if: steps.inputs.outputs.ready == 'true'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Recover and rebuild
+        if: steps.inputs.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          sha256sum -c SHA256SUMS
+          mkdir -p out
+          curl --fail --location --retry 3 "https://github.com/iBotPeaches/Apktool/releases/download/v${APKTOOL_VERSION}/apktool_${APKTOOL_VERSION}.jar" -o "$RUNNER_TEMP/apktool.jar"
+          echo '66cf4524a4a45a7f56567d08b2c9b6ec237bcdd78cee69fd4a59c8a0243aeafa  '"$RUNNER_TEMP/apktool.jar" | sha256sum -c -
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK missing}}"
+          BT="$SDK/build-tools/35.0.0"
+          if [[ ! -x "$BT/apksigner" ]]; then
+            "$SDK/cmdline-tools/latest/bin/sdkmanager" 'build-tools;35.0.0'
+          fi
+          echo "$BT" >> "$GITHUB_PATH"
+          java -jar "$RUNNER_TEMP/apktool.jar" d -f MikanWeather_original.apk -o recovered-original
+          java -jar "$RUNNER_TEMP/apktool.jar" d -f -s MikanWeather_1.1_preview.apk -o recovered-preview
+          diff -u recovered-original/res/layout/widget.xml recovered-preview/res/layout/widget.xml > out/widget-layout.diff || test "$?" -eq 1
+          tar -czf out/recovered-original.tar.gz recovered-original
+          tar -czf out/recovered-preview.tar.gz recovered-preview
+          java -jar "$RUNNER_TEMP/apktool.jar" b recovered-preview -o "$RUNNER_TEMP/unsigned.apk"
+          "$BT/zipalign" -f -v 4 "$RUNNER_TEMP/unsigned.apk" "$RUNNER_TEMP/aligned.apk"
+      - name: Sign and verify
+        if: steps.inputs.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          KS="$RUNNER_TEMP/mikan.p12"
+          if [[ -n "$SIGNING_KEY_B64" ]]; then
+            printf '%s' "$SIGNING_KEY_B64" | base64 -d > "$KS"
+            : "${SIGNING_PASSWORD:?Missing signing password}" "${SIGNING_ALIAS:?Missing signing alias}"
+            export SIGNING_KEY_PASSWORD="${SIGNING_KEY_PASSWORD:-$SIGNING_PASSWORD}"
+          else
+            export SIGNING_PASSWORD="$(openssl rand -hex 24)"
+            export SIGNING_KEY_PASSWORD="$SIGNING_PASSWORD" SIGNING_ALIAS=mikan-test
+            keytool -genkeypair -keystore "$KS" -storetype PKCS12 -storepass "$SIGNING_PASSWORD" -alias "$SIGNING_ALIAS" -keyalg RSA -keysize 2048 -validity 365 -dname 'CN=MikanWeather Temporary Test'
+            echo 'Temporary key: cannot upgrade original or earlier test builds.' > out/signing-note.txt
+          fi
+          apksigner sign --ks "$KS" --ks-key-alias "$SIGNING_ALIAS" --ks-pass env:SIGNING_PASSWORD --key-pass env:SIGNING_KEY_PASSWORD --out out/MikanWeather-cloud-test.apk "$RUNNER_TEMP/aligned.apk"
+          apksigner verify --verbose --print-certs out/MikanWeather-cloud-test.apk | tee out/signature.txt
+          zipalign -c -v 4 out/MikanWeather-cloud-test.apk > out/zipalign.txt
+          aapt dump badging out/MikanWeather-cloud-test.apk > out/apk-info.txt
+          python - <<'PY'
+          import zipfile
+          with zipfile.ZipFile('MikanWeather_original.apk') as a, zipfile.ZipFile('out/MikanWeather-cloud-test.apk') as b:
+              assert b.testzip() is None
+              names = {n for n in a.namelist() if n.startswith('classes') and n.endswith('.dex')}
+              assert names and names == {n for n in b.namelist() if n.startswith('classes') and n.endswith('.dex')}
+              for n in names:
+                  assert a.read(n) == b.read(n), n
+          PY
+          sha256sum out/MikanWeather-cloud-test.apk > out/output-sha256.txt
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.inputs.outputs.ready == 'true'
+        with:
+          name: mikanweather-recovery-build
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14

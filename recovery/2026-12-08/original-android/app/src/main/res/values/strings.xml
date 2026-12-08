@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">橘日氣象</string>
+    <string name="widget_name">橘貓天氣</string>
+    <string name="widget_description">會動的橘貓、當地氣溫與今日天氣</string>
+</resources>

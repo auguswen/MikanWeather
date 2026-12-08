@@ -1,0 +1,56 @@
+[
+  {
+    "version": "1.0",
+    "sha256": "3e114d8d9cbf24cb003c5039d7386cf58cae26e83feee748b709f3cd8ac98a1c",
+    "bytes": 575157,
+    "apk_verify": [
+      "Verifies",
+      "Verified using v1 scheme (JAR signing): false",
+      "Verified using v2 scheme (APK Signature Scheme v2): true",
+      "Verified using v3 scheme (APK Signature Scheme v3): true",
+      "Verified using v3.1 scheme (APK Signature Scheme v3.1): false",
+      "Verified using v4 scheme (APK Signature Scheme v4): false",
+      "Verified for SourceStamp: false",
+      "Number of signers: 1"
+    ],
+    "manifest_metadata": [
+      "package: name='tw.mikan.weather' versionCode='1' versionName='1.0' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'",
+      "minSdkVersion:'26'",
+      "targetSdkVersion:'35'",
+      "uses-permission: name='android.permission.INTERNET'",
+      "uses-permission: name='android.permission.ACCESS_NETWORK_STATE'",
+      "provides-component:'app-widget'"
+    ],
+    "signer_cert_sha256": "d3dc952c56e559861c6380c2fc8c8b1a9d611ad204336e40c9418d9a41399ae2",
+    "dex_matches_archived_build": true,
+    "zip_crc": "OK",
+    "zipalign_4": "OK"
+  },
+  {
+    "version": "1.1",
+    "sha256": "9477eed48d927e74630edf2dca931c6cd3283f509b496c8277db3eeb51cb67fe",
+    "bytes": 2943522,
+    "apk_verify": [
+      "Verifies",
+      "Verified using v1 scheme (JAR signing): false",
+      "Verified using v2 scheme (APK Signature Scheme v2): true",
+      "Verified using v3 scheme (APK Signature Scheme v3): true",
+      "Verified using v3.1 scheme (APK Signature Scheme v3.1): false",
+      "Verified using v4 scheme (APK Signature Scheme v4): false",
+      "Verified for SourceStamp: false",
+      "Number of signers: 1"
+    ],
+    "manifest_metadata": [
+      "package: name='tw.mikan.weather' versionCode='2' versionName='1.1' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'",
+      "minSdkVersion:'26'",
+      "targetSdkVersion:'35'",
+      "uses-permission: name='android.permission.INTERNET'",
+      "uses-permission: name='android.permission.ACCESS_NETWORK_STATE'",
+      "provides-component:'app-widget'"
+    ],
+    "signer_cert_sha256": "d3dc952c56e559861c6380c2fc8c8b1a9d611ad204336e40c9418d9a41399ae2",
+    "dex_matches_archived_build": true,
+    "zip_crc": "OK",
+    "zipalign_4": "OK"
+  }
+]

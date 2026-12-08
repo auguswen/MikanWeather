@@ -1,0 +1,37 @@
+[
+  {
+    "generation_file": "exec-00f44e81-335a-4311-86c9-1d32cd7fd156.png",
+    "asset_file": "weather-art.png",
+    "sha256": "0a0d32093a15c2a506f5ff5481329c98167f260cd12bd97219dca1faf76753ba"
+  },
+  {
+    "generation_file": "exec-60db1ab9-ace6-4bd6-baca-d08bc00376dc.png",
+    "asset_file": "landscape.png",
+    "sha256": "dd12922b2218910408b279779ed32a6a4a59cc5ee4e8f883fd2a01915f303f6e"
+  },
+  {
+    "generation_file": "exec-852ddea8-8ada-404c-afe5-f7cef77f77ab.png",
+    "asset_file": "seasons.png",
+    "sha256": "81417e0c36fafb48fd6a186063634e9baad989fea849cd212e42db83491711a9"
+  },
+  {
+    "generation_file": "exec-9dbfab30-d460-44cd-8347-702d324fdcd4.png",
+    "asset_file": "weatherphotos.png",
+    "sha256": "8b4145dfd250eac12deb012b5105097f265a07e29bf00eb0c204bc33ecbd9388"
+  },
+  {
+    "generation_file": "exec-af7a41e6-3e7f-4037-ae65-5cf1228112e5.png",
+    "asset_file": "kitty.png",
+    "sha256": "82a019c29ec2e22a959f22bfbda1f203a11a2de8a14b576ad960a10426cbfc2b"
+  },
+  {
+    "generation_file": "exec-e193b55a-8c1f-4b31-aa5f-d2f2387fbaf9.png",
+    "asset_file": "mikancats-b.png",
+    "sha256": "3f6b34289ee7b02755ef6117e5ecc00bdb58be4ec91ae209a63ed16040d54f93"
+  },
+  {
+    "generation_file": "exec-fa627f0d-872e-4aee-894a-f2cbac8c4dac.png",
+    "asset_file": "mikancats-a.png",
+    "sha256": "54dd160795a8010550e70126b866b87e973bdc41daa964392538f98db6e53261"
+  }
+]

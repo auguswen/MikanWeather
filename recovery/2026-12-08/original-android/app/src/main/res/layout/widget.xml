@@ -1,0 +1,27 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/card" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@drawable/rounded" android:clipToOutline="true">
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <ImageView android:id="@+id/backdrop" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:src="@drawable/meadow" android:importantForAccessibility="no"/>
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/shade" android:importantForAccessibility="no"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:baselineAligned="false">
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical" android:gravity="center_vertical" android:paddingLeft="12dp">
+                <TextView android:id="@+id/city" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingTop="3dp" android:paddingBottom="3dp" android:text="選擇城市 ▾" android:textSize="13sp" android:textStyle="bold" android:textColor="#FFFFFF"/>
+                <TextView android:id="@+id/temperature" android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:text="—°" android:textSize="34sp" android:textStyle="bold" android:textColor="#FFFFFF"/>
+                <TextView android:id="@+id/condition" android:layout_width="match_parent" android:layout_height="wrap_content" android:includeFontPadding="false" android:text="更新中" android:textSize="13sp" android:textColor="#FFFFFF"/>
+                <TextView android:id="@+id/range" android:layout_width="match_parent" android:layout_height="wrap_content" android:includeFontPadding="false" android:textSize="11sp" android:textColor="#F3FAFF"/>
+            </LinearLayout>
+            <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
+                <ViewFlipper android:id="@+id/cat" android:layout_width="match_parent" android:layout_height="match_parent" android:paddingTop="25dp" android:paddingBottom="3dp" android:paddingRight="6dp" android:autoStart="true" android:flipInterval="1400" android:contentDescription="摸摸橘貓">
+                    <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/cat" android:scaleType="fitCenter"/>
+                    <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/cat_breathe" android:scaleType="fitCenter"/>
+                </ViewFlipper>
+                <TextView android:id="@+id/season" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="top|right" android:layout_margin="5dp" android:background="@drawable/chip" android:paddingLeft="7dp" android:paddingRight="7dp" android:paddingTop="1dp" android:paddingBottom="1dp" android:textSize="10sp" android:textColor="#46563F" android:text="橘日氣象"/>
+            </FrameLayout>
+        </LinearLayout>
+    </FrameLayout>
+    <LinearLayout android:id="@+id/details" android:layout_width="match_parent" android:layout_height="24dp" android:orientation="horizontal" android:gravity="center_vertical" android:paddingLeft="10dp" android:paddingRight="10dp">
+       <TextView android:id="@+id/stamp" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:singleLine="true" android:ellipsize="end" android:textSize="10sp" android:textColor="#58685A"/>
+       <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="完整預報 ›" android:textSize="11sp" android:textColor="#3F664A"/>
+    </LinearLayout>
+</LinearLayout>

@@ -1,0 +1,21 @@
+#!/usr/bin/env python3
+"""Fail-closed structural verification of the packaged release APK.
+
+Checks the zip CRC stream, presence of both dex files, that the motion adapter
+actually landed in classes2.dex, and that every generated frame family is
+complete. Only verifies packaging; launcher playback still needs a device.
+"""
+import sys
+import zipfile
+
+apk = sys.argv[1]
+with zipfile.ZipFile(apk) as z:
+    assert z.testzip() is None, "zip CRC error"
+    names = z.namelist()
+    for req in ("classes.dex", "classes2.dex"):
+        assert req in names, "missing " + req
+    assert b"WidgetMotion" in z.read("classes2.dex"), "motion classes missing from classes2.dex"
+    for prefix, want in (("mc_", 7 * 19 * 16), ("mw_", 10 * 16), ("ms_", 24 * 16)):
+        got = sum(1 for n in names if n.rsplit("/", 1)[-1].startswith(prefix))
+        assert got == want, "%s frame count %d != %d" % (prefix, got, want)
+print("zip OK; classes.dex + classes2.dex(WidgetMotion); mc_/mw_/ms_ frame counts verified")

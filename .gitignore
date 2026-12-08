@@ -1,0 +1,14 @@
+# Generated release deliverables (rebuilt by ci/build-android.ps1, ci/build-aab.ps1)
+/out/
+
+# Canonicalized copy of the preserved original APK created by the build script
+/MikanWeather_original.apk
+
+# Never commit signing material
+*.jks
+*.keystore
+storepass.txt
+keypass.txt
+
+# Local working directories
+/.work/

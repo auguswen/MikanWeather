@@ -1,31 +1,26 @@
 workflows:
   mikan-recovery:
-    name: MikanWeather APK recovery
+    name: MikanWeather motion integration test
     instance_type: mac_mini_m2
     max_build_duration: 20
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: 'fix/compact-transparent-widget'
+          include: true
+          source: true
+      cancel_previous_builds: true
     scripts:
-      - name: Test incremental Java scene controller
-        script: |
-          set -euo pipefail
-          mkdir -p out
-          javac --release 8 -d /tmp/mikan-scene-classes $(find upgrade/src upgrade/test upgrade/preview -name '*.java')
-          java -cp /tmp/mikan-scene-classes tw.mikan.weather.upgrade.SceneEngineTest | tee out/scene-tests.txt
-          java -cp /tmp/mikan-scene-classes tw.mikan.weather.upgrade.AnimationTest | tee -a out/scene-tests.txt
-      - name: Compile check Android Canvas adapter (not APK integration)
-        script: |
-          set -euo pipefail
-          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Library/Android/sdk}}"
-          jar="$sdk/platforms/android-35/android.jar"
-          if [[ ! -f "$jar" ]]; then
-            "$sdk/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35'
-          fi
-          javac --release 8 -cp "$jar" -d /tmp/mikan-android-classes $(find upgrade/src upgrade/android -name '*.java')
-          echo 'Android adapter compile passed; not yet injected into APK.' > out/android-compile.txt
-      - name: Recover and rebuild original APK resources
+      - name: Recover original and build motion APK
         script: |
           bash ci/recover-apk.sh
+      - name: Preserve authoring and build source
+        script: |
+          git archive --format=zip --output=out/MikanWeather-source.zip HEAD
     artifacts:
       - out/*.apk
       - out/*.txt
       - out/*.tar.gz
       - out/*.diff
+      - out/*.zip

@@ -16,7 +16,7 @@ sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Library/Android/sdk}}"
 bt="$(python3 - "$sdk" <<'PY'
 import pathlib,sys
 p=pathlib.Path(sys.argv[1])/'build-tools'
-dirs=[d for d in p.glob('*') if all((d/f).is_file() for f in ('apksigner','zipalign','aapt2','aapt'))]
+dirs=[d for d in p.glob('*') if all((d/f).is_file() for f in ('apksigner','zipalign','aapt2','aapt','d8'))]
 def version(d):
     return tuple(int(s) for s in d.name.split('.') if s.isdigit())
 print(max(dirs,key=version) if dirs else '')

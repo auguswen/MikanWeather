@@ -1,0 +1,11 @@
+# Motion integration test branch
+- Original APK, original preview, existing weather core and main remain unchanged.
+- Compact 4×2 target, transparent frame and labels, existing live forecast and original click IDs.
+- APK integration uses a narrowly checked CatWidget.views hook, resource frames, and a secondary DEX.
+- Seven procedural prototype character profiles × 19 actions × 16 frames, 10 weather categories, 24 decorative solar-term sets. A generated resource count is not evidence of artistic quality or launcher playback.
+- No per-frame Binder updates, overlay permission or permanent wake lock. Launcher owns frame advancement; battery-saver selection at widget refresh uses one frame.
+- Original TextClock still shows actual time; true flip-clock animation, high-quality independent character art, complete realistic weather/season scenes, seamless transitions, natural action scheduling, accurate wind data, five time-of-day states, day/term boundary refresh and power measurements are not yet acceptance-complete.
+- The test APK must pass cloud build and actual Android 14 launcher playback. No installable artifact or successful new build is claimed.
+- Existing test APK uses temporary signing identity; a new temporary signature cannot update it. Stable key only via secured CI environment variables; do not delete or uninstall originals automatically.
+- To build: choose fix/compact-transparent-widget on Codemagic, workflow mikan-recovery. Result out/MikanWeather-motion-test.apk. Webhook auto-trigger works only if the account's GitHub integration has a configured webhook.
+- Recovered smali/resources tarballs and original authoring code are retained in build outputs/Git. Follow docs/UPGRADE_SPEC.md for final acceptance.

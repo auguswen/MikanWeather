@@ -35,6 +35,13 @@ public final class WidgetMotion {
    add(c,root,required(c,"id","cat"),"mc_"+cat.ordinal()+"_"+action.ordinal()+"_",count);
    add(c,root,required(c,"id","weather_motion"),"mw_"+weather+"_",count);
    add(c,root,required(c,"id","season_motion"),"ms_"+SceneEngine.termIndex(now)+"_",count);
+   int sceneBg=id(c,"id","scene_bg");
+   if(sceneBg!=0){
+    SceneEngine.Season season=SceneEngine.season(now);
+    boolean night=light==SceneEngine.Light.NIGHT||light==SceneEngine.Light.DEEP_NIGHT||light==SceneEngine.Light.DUSK;
+    int bg=id(c,"drawable","bg_"+season.ordinal()+"_"+(night?1:0));
+    if(bg!=0)root.setImageViewResource(sceneBg,bg);
+   }
    // Original text, click targets, city, forecast, and background remain intact.
   }catch(RuntimeException e){Log.w("MikanMotion","Animation resources unavailable; retain original widget",e);}
  }

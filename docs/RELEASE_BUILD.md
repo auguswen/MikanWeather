@@ -96,8 +96,31 @@ Pipeline: signed APK → `aapt2 convert --output-format proto` → `ci\make-bund
 
 - Physical-device install, launcher widget playback, and power/FPS profiling.
 - Google Play upload (needs the publisher account and an upload-key/App Signing setup).
-- "Refined 3D art": current runtime art is a deterministic procedural 2.5D set.
-  Upgrading to painted/rendered masters is a separate art-production step and is not
-  yet delivered — see the project discussion; it must not be faked with stand-ins.
+- Character art: the centerpiece cat sprite (`mc_`, 7 cats × 19 actions × 16 frames)
+  remains a fully-articulated procedural 2.5D render. Refining *that* to painted art
+  while keeping all 2128 articulated frames is not solved here (AI T2I cannot produce
+  frame-consistent articulation); it is not faked.
 - Repackaging note: this build layers onto the preserved APK; ensure distribution
   rights before publishing to Play.
+
+## 8. Local AI art (ComfyUI, no paid services)
+
+Refined seasonal backdrops are generated locally on the RTX 5060 Ti 16 GB via ComfyUI
+(0.46.0, torch 2.14.1+cu130) — no cloud/paid image service.
+
+- Models already on disk (`E:\AI_Data\AI_Models`): `z_image_turbo_bf16` (Lumina2, 16-ch
+  `ae` VAE, encoder `qwen_3_4b`) and `qwen_image_2.1_*`. ComfyUI exposes them via
+  `extra_model_paths.yaml`.
+- Start the local server once: `D:\AI\ComfyUI\.venv\Scripts\python.exe main.py`.
+- Generate the four tracked plates (`upgrade/assets/ai/season_0..3.png`, 1280×640,
+  fixed seeds 1001–1004) with `ci/comfy_gen.py --jobs ci/art-jobs.json --out upgrade/assets/ai`,
+  or let the build do it: `ci\build-android.ps1 -GenArt`.
+- `WidgetAssets` bakes day/night graded copies (`bg_<season>_<0|1>.png`, 1000×500)
+  into `res/drawable-nodpi`; the build asserts `bg_=8`.
+- Runtime: `integrate-motion.py` inserts a bottom `scene_bg` ImageView behind the
+  original text and the animated `mc_/mw_/ms_` sprite layers; `WidgetMotion` picks
+  `bg_<season>_<day|night>` per term/light. All original features, click targets and
+  every animation are preserved.
+- This turns the earlier fully-transparent widget into a scenic widget. To revert to
+  the transparent look, omit the plates from `upgrade/assets/ai/` (build then bakes
+  no `bg_`, and `scene_bg` stays empty/transparent).

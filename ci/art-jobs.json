@@ -1,0 +1,22 @@
+[
+  {
+    "name": "season_0",
+    "prompt": "Stylized semi-realistic painterly 3D render, wide cozy Japanese countryside in early spring, soft pink cherry blossoms, gentle green meadow, distant blue hills, warm morning sunlight, volumetric god rays, soft depth of field, lush detailed foliage, no people, no animals, no text, no watermark, cinematic panorama, high detail",
+    "width": 1280, "height": 640, "steps": 8, "cfg": 1.0, "seed": 1001
+  },
+  {
+    "name": "season_1",
+    "prompt": "Stylized semi-realistic painterly 3D render, wide lush green summer valley, bright clear sky with fluffy clouds, sunlit rice paddies, vibrant trees, shimmering warm light, volumetric atmosphere, no people, no animals, no text, no watermark, cinematic panorama, high detail",
+    "width": 1280, "height": 640, "steps": 8, "cfg": 1.0, "seed": 1002
+  },
+  {
+    "name": "season_2",
+    "prompt": "Stylized semi-realistic painterly 3D render, wide autumn landscape, golden and crimson maple foliage, warm amber sunset light, gentle mist, rustic path, rich warm colors, volumetric rays, no people, no animals, no text, no watermark, cinematic panorama, high detail",
+    "width": 1280, "height": 640, "steps": 8, "cfg": 1.0, "seed": 1003
+  },
+  {
+    "name": "season_3",
+    "prompt": "Stylized semi-realistic painterly 3D render, wide serene winter snow scene, soft blue twilight, snow covered pine trees and rooftops, faint warm window lights, falling snow haze, cozy calm mood, volumetric light, no people, no animals, no text, no watermark, cinematic panorama, high detail",
+    "width": 1280, "height": 640, "steps": 8, "cfg": 1.0, "seed": 1004
+  }
+]

@@ -121,6 +121,38 @@ public final class WidgetAssets {
   g.dispose();
   return b;
  }
+ /** Bakes AI-generated seasonal scene plates into widget background drawables (bg_<season>_<0 day|1 night>). */
+ static void aiBackgrounds(File out,File aiDir)throws Exception{
+  int baked=0;
+  for(SceneEngine.Season s:SceneEngine.Season.values()){
+   File src=new File(aiDir,"season_"+s.ordinal()+".png");
+   if(!src.isFile())continue;
+   BufferedImage img=ImageIO.read(src);
+   if(img==null)continue;
+   save(grade(img,false),out,"bg_"+s.ordinal()+"_0");
+   save(grade(img,true),out,"bg_"+s.ordinal()+"_1");
+   baked+=2;
+  }
+  System.out.println("AI scene backgrounds baked: "+baked+" from "+aiDir);
+ }
+ static int clamp(int v){return v<0?0:v>255?255:v;}
+ static BufferedImage grade(BufferedImage src,boolean night){
+  int w=1000,h=500;BufferedImage b=newImage(w,h);Graphics2D g=b.createGraphics();
+  g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+  g.setRenderingHint(RenderingHints.KEY_RENDERING,RenderingHints.VALUE_RENDER_QUALITY);
+  g.drawImage(src,0,0,w,h,null);g.dispose();
+  if(night){
+   for(int y=0;y<h;y++){
+    float v=1f-.32f*(y/(float)(h-1));
+    for(int x=0;x<w;x++){
+     int argb=b.getRGB(x,y),a=(argb>>>24)&255,r=(argb>>16)&255,gg=(argb>>8)&255,bb=argb&255;
+     r=clamp(Math.round(r*.52f*v)+6);gg=clamp(Math.round(gg*.56f*v)+8);bb=clamp(Math.round(bb*.82f*v)+14);
+     b.setRGB(x,y,(a<<24)|(r<<16)|(gg<<8)|bb);
+    }
+   }
+  }
+  return b;
+ }
  static String sha256(File f)throws Exception{
   MessageDigest md=MessageDigest.getInstance("SHA-256");
   byte[] buf=new byte[8192];try(java.io.FileInputStream in=new java.io.FileInputStream(f)){
@@ -179,8 +211,12 @@ public final class WidgetAssets {
    for(int d=0;d<10;d++)digit(out,d);
    for(int d=0;d<7;d++)weekday(out,d);
    for(SceneEngine.Weather w:SceneEngine.Weather.values()){weatherIcon(out,w,0);weatherIcon(out,w,1);}
-   System.out.println("Generated cat/weather/term/digit/weekday/icon assets into "+out);
-  }
+    System.out.println("Generated cat/weather/term/digit/weekday/icon assets into "+out);
+    String aiDir=System.getenv("MIKAN_AI_DIR");
+    if(aiDir!=null&&!aiDir.isEmpty()){
+     try{aiBackgrounds(out,new File(aiDir));}catch(Exception e){throw new IllegalStateException("AI backgrounds: "+e,e);}
+    }
+   }
 
   if(args.length>=2){
    File meta=new File(args[1]);if(!meta.mkdirs()&&!meta.isDirectory())throw new IllegalStateException("metadata directory");

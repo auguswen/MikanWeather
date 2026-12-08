@@ -1,4 +1,4 @@
-<#
+﻿<#
   Windows-native reproduction of ci/recover-apk.sh plus persistent release signing
   (docs/UPGRADE_SPEC.md section 13). Decodes the preserved original + preview APKs,
   applies the compact 4x2 transparent widget patch, integrates the motion DEX,
@@ -11,6 +11,7 @@ param(
   [switch]$SkipAssets,
   [switch]$KeepWork,
   [switch]$WithAab,
+  [switch]$GenArt,
   [string]$OutDir
 )
 
@@ -153,11 +154,22 @@ foreach ($t in "SceneEngineTest", "AnimationTest", "LayeredSceneTest") {
 
 # ---------------------------------------------------------------- drawables
 if (-not $SkipAssets) {
+  if ($GenArt) {
+    Step "Generate AI scene plates (local ComfyUI)"
+    Run "python" @((Join-Path $Root "ci\comfy_gen.py"), "--jobs", (Join-Path $Root "ci\art-jobs.json"), "--out", (Join-Path $Root "upgrade\assets\ai")) "comfy_gen"
+  }
   Step "Generate runtime drawables (mc_/mw_/ms_/digit_/weekday_/wicon_)"
   $drawable = Join-Path $Work "recovered-preview\res\drawable-nodpi"
+  $aiDir = Join-Path $Root "upgrade\assets\ai"
+  if (Test-Path $aiDir) { $env:MIKAN_AI_DIR = $aiDir } else { Remove-Item Env:\MIKAN_AI_DIR -ErrorAction SilentlyContinue }
   Run $Java @("-cp", $desktop, "tw.mikan.weather.upgrade.WidgetAssets", $drawable) "WidgetAssets drawables"
   $png = (Get-ChildItem $drawable -Filter *.png -File).Count
   Write-Host "  drawable PNGs in drawable-nodpi: $png"
+  if (Test-Path $aiDir) {
+    $bg = (Get-ChildItem $drawable -Filter "bg_*.png" -File).Count
+    Write-Host "  AI scene backgrounds baked: $bg"
+    Need ($bg -ge 4) "expected AI background drawables (bg_*) from $aiDir"
+  }
 }
 Step "Emit asset manifest"
 Run $Java @("-cp", $desktop, "tw.mikan.weather.upgrade.WidgetAssets", "-", (Join-Path $OutDir "assets")) "WidgetAssets manifest"
@@ -298,3 +310,4 @@ if (-not $KeepWork) { Remove-Item -Recurse -Force $Work -ErrorAction SilentlyCon
 Write-Host "`nBUILD OK" -ForegroundColor Green
 Write-Host "APK: $releaseApk"
 Write-Host "SHA256: $sha"
+

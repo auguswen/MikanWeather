@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""Resource-only compact widget patch; preserves all original DEX and view IDs."""
+import sys
+from pathlib import Path
+import xml.etree.ElementTree as ET
+
+NS = "http://schemas.android.com/apk/res/android"
+ET.register_namespace("android", NS)
+def a(k): return "{"+NS+"}"+k
+def edit(path, fn):
+    tree=ET.parse(path)
+    fn(tree.getroot())
+    tree.write(path, encoding="utf-8", xml_declaration=True)
+def setattrs(node, **kw):
+    assert node is not None
+    for k,v in kw.items(): node.set(a(k),str(v))
+def solid(root):
+    node=root.find("solid")
+    assert node is not None, "Expected solid shape"
+    setattrs(node,color="#00000000")
+def widget(root):
+    assert root.tag=="appwidget-provider"
+    setattrs(root,minWidth="210dp",minHeight="120dp",minResizeWidth="180dp",
+             minResizeHeight="112dp",targetCellWidth=4,targetCellHeight=2)
+def readable(node,size):
+    setattrs(node,textSize=size,textColor="#FFFFFFFF",shadowColor="#CC17232E",
+             shadowDx="0",shadowDy="1",shadowRadius="2")
+def layout(root):
+    assert root.tag=="LinearLayout"
+    left=root.find("./FrameLayout/LinearLayout/LinearLayout")
+    assert left is not None, "Unexpected main layout"
+    setattrs(left,paddingLeft="8dp")
+    clocks=left.findall("TextClock")
+    labels=left.findall("TextView")
+    assert len(clocks)==2 and len(labels)==4, "Unexpected clock/weather views"
+    for node,size in zip(clocks,["23sp","9sp"]):
+        readable(node,size)
+        setattrs(node,paddingLeft="0dp",paddingRight="0dp",paddingTop="0dp",paddingBottom="0dp")
+    for node,size in zip(labels,["10sp","20sp","10sp","9sp"]):
+        readable(node,size)
+        setattrs(node,paddingTop="0dp",paddingBottom="0dp")
+    frame=root.find("./FrameLayout")
+    flipper=frame.find(".//ViewFlipper")
+    assert flipper is not None
+    setattrs(flipper,paddingTop="12dp",paddingRight="3dp",paddingBottom="2dp")
+    season=frame.find("./TextView")
+    assert season is not None
+    readable(season,"9sp")
+    setattrs(season,paddingLeft="3dp",paddingRight="3dp")
+    footer=root.find("./LinearLayout")
+    assert footer is not None
+    setattrs(footer,layout_height="17dp",paddingLeft="6dp",paddingRight="6dp",
+             background="#00000000")
+    texts=footer.findall("TextView")
+    assert len(texts)==2
+    for node in texts: readable(node,"9sp")
+def main():
+    res=Path(sys.argv[1])/"res"
+    edit(res/"xml/cat_widget.xml",widget)
+    edit(res/"drawable/rounded.xml",solid)
+    edit(res/"drawable/chip.xml",solid)
+    edit(res/"layout/widget.xml",layout)
+    print("Compact 4x2 transparent widget resources patched; original view IDs preserved.")
+if __name__=="__main__": main()

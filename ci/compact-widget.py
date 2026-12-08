@@ -43,7 +43,7 @@ def layout(root):
     flipper=frame.find(".//ViewFlipper")
     assert flipper is not None
     setattrs(flipper,paddingTop="12dp",paddingRight="3dp",paddingBottom="2dp")
-    season=frame.find("./TextView")
+    season=frame.find("./LinearLayout/FrameLayout/TextView")
     assert season is not None
     readable(season,"9sp")
     setattrs(season,paddingLeft="3dp",paddingRight="3dp")

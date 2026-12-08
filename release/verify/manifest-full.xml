@@ -1,0 +1,20 @@
+﻿<manifest xmlns:android="http://schemas.android.com/apk/res/android" android:compileSdkVersion="35" android:compileSdkVersionCodename="15" android:versionCode="3" android:versionName="1.1" package="tw.mikan.weather" platformBuildVersionCode="35" platformBuildVersionName="15">
+  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+  <application android:allowBackup="false" android:icon="0x7f010000" android:label="0x7f040000" android:theme="0x01030241" android:usesCleartextTraffic="false">
+    <activity android:exported="true" android:launchMode="1" android:name=".WeatherActivity">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN"/>
+        <category android:name="android.intent.category.LAUNCHER"/>
+      </intent-filter>
+    </activity>
+    <receiver android:exported="false" android:label="0x7f040002" android:name=".CatWidget">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="0x7f050000"/>
+    </receiver>
+    <service android:exported="true" android:name=".WeatherJob" android:permission="android.permission.BIND_JOB_SERVICE"/>
+  </application>
+</manifest>

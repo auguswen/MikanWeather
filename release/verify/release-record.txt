@@ -1,0 +1,10 @@
+﻿APK: MikanWeather-1.1-release.apk
+package: tw.mikan.weather
+versionCode: 3
+versionName: 1.1
+minSdk: 26
+targetSdk: 35
+apkSha256: ed453137287bf10ff587d47f5bc80a3f8dd15b234bbc515b7b3dab0e6cf5f481
+Signer #1 certificate SHA-256 digest: 718ea9d3694c888162aecf907cc9828e5677720c90114740898e7e1368a8726b
+keystore: C:\Users\chaoli\.mikan\release\mikan-release.jks (not in repository)
+note: release key is dedicated/long-term per spec section 13; original signing key unavailable.

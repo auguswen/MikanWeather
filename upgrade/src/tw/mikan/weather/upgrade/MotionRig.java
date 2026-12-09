@@ -27,7 +27,8 @@ public final class MotionRig {
         if(!Float.isFinite(phase)||!Double.isFinite(seconds))throw new IllegalArgumentException("invalid animation time");
         float p=clamp(phase,0,1), a=(float)(p*Math.PI*2); Profile f=profile(cat); Pose o=new Pose();
         o.bodyScale=1+.015f*sin(seconds*2.4); o.tailAngle=18*sin(seconds*2.1*f.energy);o.earAngle=4*sin(seconds*3.1);
-        double blink=seconds%4.2; if(blink<.16)o.eyeOpen=.12f+.88f*(float)(Math.abs(blink-.08)/.08);
+        double blink=Math.abs(seconds%4.2-.25);
+        if(blink<.16)o.eyeOpen=.12f+.88f*(float)(blink/.16);
         switch(action){
         case WALK: case RUN:
             double cycle=seconds*(action==SceneEngine.Action.RUN?5.2:2.25)*f.energy*2*Math.PI;

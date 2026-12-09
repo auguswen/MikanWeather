@@ -4,6 +4,7 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.os.PowerManager;
+import android.os.Build;
 import android.util.Log;
 import android.view.View;
 import android.widget.RemoteViews;
@@ -14,7 +15,8 @@ import org.json.JSONObject;
 
 /** Builds resource-only clips. The launcher owns playback without per-frame IPC. */
 public final class WidgetMotion {
-    private static final int PLAYBACK_FRAMES = 8;
+    private static final int BASE_FRAMES = 8;
+    private static final int SMOOTH_FRAMES = 12;
 
     private WidgetMotion() {}
 
@@ -30,11 +32,12 @@ public final class WidgetMotion {
     }
 
     private static void clip(Context context, RemoteViews root, String targetName,
-                             String prefix, int count, int stride) {
+                             String prefix, int count, int sourceFrames, int interval) {
         int target = required(context, "id", targetName);
         int[] frames = new int[count];
-        for (int i = 0; i < count; i++) frames[i] = required(context, "drawable", prefix + i * stride);
+        for (int i = 0; i < count; i++) frames[i] = required(context, "drawable", prefix + i * sourceFrames / count);
         root.removeAllViews(target);
+        root.setInt(target,"setFlipInterval",interval);
         int layout = required(context, "layout", "motion_frame");
         int image = required(context, "id", "motion_image");
         for (int frameId : frames) {
@@ -58,9 +61,9 @@ public final class WidgetMotion {
         int image = required(context, "id", "motion_image");
         int layout = required(context, "layout", "parallax_photo");
         int inset = Math.max(2, Math.round(4 * context.getResources().getDisplayMetrics().density));
-        for (int i = 0; i < PLAYBACK_FRAMES; i++) {
+        for (int i = 0; i < BASE_FRAMES; i++) {
             RemoteViews frame = new RemoteViews(context.getPackageName(), layout);
-            int offset = (int)Math.round(inset * Math.sin(i * 2 * Math.PI / PLAYBACK_FRAMES));
+            int offset = (int)Math.round(inset * Math.sin(i * 2 * Math.PI / BASE_FRAMES));
             frame.setImageViewResource(image, resource);
             frame.setViewPadding(image, inset + offset, 0, inset - offset, 0);
             root.addView(animated, frame);
@@ -75,6 +78,17 @@ public final class WidgetMotion {
     static boolean alternateSelected(Context context) {
         return hasAlternate(context) && context.getSharedPreferences("mikan", Context.MODE_PRIVATE)
             .getBoolean("alternate_cats", false);
+    }
+
+    private static boolean quiet(PowerManager power) {
+        return power!=null && (power.isPowerSaveMode() || (Build.VERSION.SDK_INT>=29
+            && power.getCurrentThermalStatus()>=PowerManager.THERMAL_STATUS_SEVERE));
+    }
+
+    public static int layout(Context context, int original) {
+        PowerManager power=context.getSystemService(PowerManager.class);
+        int quietLayout=quiet(power)?id(context,"layout","widget_quiet"):0;
+        return quietLayout!=0?quietLayout:original;
     }
 
     private static void flipClock(Context context, RemoteViews root, ZonedDateTime time) {
@@ -110,33 +124,36 @@ public final class WidgetMotion {
                 context, 37, new Intent(context, CatThemeActivity.class), PendingIntent.FLAG_IMMUTABLE));
 
             PowerManager power = context.getSystemService(PowerManager.class);
-            boolean saver = power != null && power.isPowerSaveMode();
+            boolean saver = quiet(power);
             if (!saver && FlipClock.widgetTransition(now)) flipClock(context,root,now);
-            int count = saver ? 1 : PLAYBACK_FRAMES;
+            boolean moderate=power!=null && Build.VERSION.SDK_INT>=29
+                && power.getCurrentThermalStatus()>=PowerManager.THERMAL_STATUS_MODERATE;
+            int count=saver?1:moderate?BASE_FRAMES:SMOOTH_FRAMES;
+            int interval=count==SMOOTH_FRAMES?167:250;
             SceneEngine.Cat cat = SceneEngine.cat(now);
             SceneEngine.Action action = CatBehavior.select(cat, now, climate, pet);
             String catPrefix = (alternateSelected(context) ? "ac_" : "mc_") + cat.ordinal() + "_";
             if (id(context, "drawable", catPrefix + action.ordinal() + "_15") == 0) {
                 action = SceneEngine.Action.IDLE;
             }
-            clip(context, root, "cat", catPrefix + action.ordinal() + "_", count, 2);
+            clip(context, root, "cat", catPrefix + action.ordinal() + "_", count, 16, interval);
 
             SceneEngine.Light light = Sunlight.lightingAt(city,now).state;
             boolean night = light == SceneEngine.Light.NIGHT || light == SceneEngine.Light.DEEP_NIGHT;
             String weather = climate.weather == SceneEngine.Weather.CLEAR && night
                 ? "night" : String.valueOf(climate.weather.ordinal());
             String thermal = climate.cold() ? "cold" : climate.hot() ? "heat" : climate.windy() ? "wind" : null;
-            int effects = saver ? 0 : PLAYBACK_FRAMES;
+            int effects=saver?0:count;
             clip(context, root, "weather_motion", "mw_" + weather + "_",
-                climate.weather == SceneEngine.Weather.UNKNOWN ? 0 : effects, 2);
-            clip(context, root, "climate_motion", "mw_" + thermal + "_", thermal == null ? 0 : effects, 2);
-            clip(context, root, "season_motion", "ms_" + SceneEngine.termIndex(now) + "_", count, 2);
+                climate.weather == SceneEngine.Weather.UNKNOWN ? 0 : effects, 16, interval);
+            clip(context, root, "climate_motion", "mw_" + thermal + "_", thermal == null ? 0 : effects, 16, interval);
+            clip(context, root, "season_motion", "ms_" + SceneEngine.termIndex(now) + "_", saver?1:BASE_FRAMES, 16, 250);
 
             int manual = context.getSharedPreferences("mikan", Context.MODE_PRIVATE).getInt("season", -1);
             int season = manual >= 0 && manual < SceneEngine.Season.values().length
                 ? manual : SceneEngine.season(now).ordinal();
             backdrop(context, root, id(context, "drawable", "bg_" + season + "_" + light.ordinal()), saver);
-            clip(context, root, "near_scene_motion", "pf_" + season + "_", effects, 1);
+            clip(context, root, "near_scene_motion", "pf_" + season + "_", saver?0:BASE_FRAMES, 8, 250);
         } catch (RuntimeException error) {
             Log.w("MikanMotion", "Animation resources unavailable; retain original widget", error);
         }

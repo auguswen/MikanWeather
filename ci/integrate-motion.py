@@ -52,6 +52,9 @@ for index,name in enumerate(("far_scene_motion","weather_motion","climate_motion
  v=el("ViewFlipper",id="@+id/"+name,layout_width="match_parent",layout_height="match_parent",autoStart="true",flipInterval="250",importantForAccessibility="no")
  frame.insert(index,v)
 t.write(layout,encoding="utf-8",xml_declaration=True)
+for view in t.getroot().iter("ViewFlipper"):
+ view.set(a("autoStart"),"false")
+t.write(res/"layout/widget_quiet.xml",encoding="utf-8",xml_declaration=True)
 ET.ElementTree(el("ImageView",id="@+id/motion_image",layout_width="match_parent",layout_height="match_parent",scaleType="fitCenter",importantForAccessibility="no")).write(res/"layout/motion_frame.xml",encoding="utf-8",xml_declaration=True)
 ET.ElementTree(el("ImageView",id="@id/motion_image",layout_width="match_parent",
  layout_height="match_parent",scaleType="centerCrop",importantForAccessibility="no")).write(
@@ -66,7 +69,11 @@ assert re.search(r"(?m)^\s*move-object/from16 v0, p0\s*$",body),"Context registe
 assert ".locals 16" in body and "if-eqz p2" in body,"Pet flag register not verified"
 assert "v15" not in body.split(needle,1)[0],"Motion register already in use"
 hook="\n    move/from16 v15, p2\n    invoke-static {v0, v11, v5, v15}, Ltw/mikan/weather/upgrade/WidgetMotion;->apply(Landroid/content/Context;Landroid/widget/RemoteViews;Lorg/json/JSONObject;Z)V"
-path.write_text(s[:m.start()]+body.replace(needle,needle+hook)+s[m.end():])
+constructor="invoke-direct {v11, v12, v13}, Landroid/widget/RemoteViews;-><init>(Ljava/lang/String;I)V"
+assert body.count(constructor)==1,"Original widget layout register not verified"
+select="invoke-static {v0, v13}, Ltw/mikan/weather/upgrade/WidgetMotion;->layout(Landroid/content/Context;I)I"
+updated=body.replace(constructor,select+"\n    move-result v13\n    "+constructor)
+path.write_text(s[:m.start()]+updated.replace(needle,needle+hook)+s[m.end():])
 print("Original weather widget hook inserted; cat ID:",cat_name)
 # Write discovered resource name for Java build instead of assuming an R.id name.
 Path(sys.argv[2]).write_text(cat_name)

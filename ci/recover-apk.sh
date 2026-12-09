@@ -26,7 +26,11 @@ if [[ -z "$bt" ]]; then
   "$sdk/cmdline-tools/latest/bin/sdkmanager" 'build-tools;35.0.0'
   bt="$sdk/build-tools/35.0.0"
 fi
-curl -fL --retry 3 https://github.com/iBotPeaches/Apktool/releases/download/v2.12.1/apktool_2.12.1.jar -o "$tmp/apktool.jar"
+if [[ -n "${APKTOOL_JAR:-}" ]]; then
+  cp -- "$APKTOOL_JAR" "$tmp/apktool.jar"
+else
+  curl -fL --retry 3 https://github.com/iBotPeaches/Apktool/releases/download/v2.12.1/apktool_2.12.1.jar -o "$tmp/apktool.jar"
+fi
 printf '%s  %s\n' '66cf4524a4a45a7f56567d08b2c9b6ec237bcdd78cee69fd4a59c8a0243aeafa' "$tmp/apktool.jar" | shasum -a 256 -c -
 java -jar "$tmp/apktool.jar" d -f "$orig" -o "$tmp/recovered-original"
 tar -czf out/recovered-original.tar.gz -C "$tmp" recovered-original

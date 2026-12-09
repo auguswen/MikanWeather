@@ -99,8 +99,17 @@ public final class WidgetAssets {
    switch(term.kind){
     case MIST:p.ovalGradient(x-45,y-6,90,12,tint,0);break;
     case HEAT:p.line(x,y,x+3*(float)Math.sin(2*Math.PI*phase+j),y-9,1,tint);break;
-    case SNOW:case FROST:case GLOW:
-     // Seasonal sparkle remains near the ground, separate from observed snowfall.
+    case SNOW:
+     // Cultural solar-term snowfall, independent of actual meteorological snow.
+     for(int k=0;k<(s==17?5:2);k++){
+      float sx=320*WeatherLayer.unit(WeatherLayer.hash(j*5+k,s+71)+.025*Math.sin(2*Math.PI*phase+j));
+      float sy=160*WeatherLayer.unit(WeatherLayer.hash(j*5+k,s+93)+phase);
+      float radius=1.1f+2.0f*WeatherLayer.hash(j*5+k,43);
+      p.ovalGradient(sx-radius,sy-radius,2*radius,2*radius,tint,0);
+      p.ellipse(sx-radius*.32f,sy-radius*.32f,radius*.64f,radius*.64f,tint);
+     }
+     break;
+    case FROST:case GLOW:
      y=116+y*.23f;
      p.ovalGradient(x-4,y-4,8,8,tint,0);break;
     default:

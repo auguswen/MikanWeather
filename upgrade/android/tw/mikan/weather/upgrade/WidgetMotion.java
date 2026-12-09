@@ -8,6 +8,8 @@ import android.util.Log;
 import android.view.View;
 import android.widget.RemoteViews;
 import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 import org.json.JSONObject;
 
 /** Builds resource-only clips. The launcher owns playback without per-frame IPC. */
@@ -75,6 +77,22 @@ public final class WidgetMotion {
             .getBoolean("alternate_cats", false);
     }
 
+    private static void flipClock(Context context, RemoteViews root, ZonedDateTime time) {
+        ZonedDateTime previous=time.minusMinutes(1);
+        flipLabel(context,root,"time",DateTimeFormatter.ofPattern("HH:mm",Locale.getDefault()).format(previous));
+        if (FlipClock.dateChanged(time)) {
+            flipLabel(context,root,"date",
+                DateTimeFormatter.ofPattern("M月d日 EEE",Locale.getDefault()).format(previous));
+        }
+    }
+
+    private static void flipLabel(Context context, RemoteViews root, String kind, String previous) {
+        int target=required(context,"id","widget_flip_"+kind);
+        root.setTextViewText(required(context,"id","widget_previous_"+kind),previous);
+        root.setDisplayedChild(target,1);
+        root.setDisplayedChild(target,0);
+    }
+
     public static void apply(Context context, RemoteViews root, JSONObject json, boolean pet) {
         try {
             ZonedDateTime now = ZonedDateTime.now();
@@ -92,6 +110,7 @@ public final class WidgetMotion {
 
             PowerManager power = context.getSystemService(PowerManager.class);
             boolean saver = power != null && power.isPowerSaveMode();
+            if (!saver && FlipClock.widgetTransition(now)) flipClock(context,root,now);
             int count = saver ? 1 : PLAYBACK_FRAMES;
             SceneEngine.Cat cat = SceneEngine.cat(now);
             SceneEngine.Action action = CatBehavior.select(cat, now, climate, pet);

@@ -49,6 +49,20 @@ def layout(root):
     # The existing clock continues using the launcher's time and date updates.
     setattrs(clocks[0],id="@+id/live_scene_clock",background="@drawable/clock_glass",paddingLeft="3dp",paddingRight="3dp")
     setattrs(clocks[1],gravity="center",layout_width="match_parent")
+    # The first child is the live system clock. The second is only shown during a boundary flip.
+    for index,clock in enumerate(clocks):
+        kind=("time","date")[index]
+        previous=ET.Element("TextView",dict(clock.attrib))
+        for key in ("format12Hour","format24Hour","timeZone"):
+            previous.attrib.pop(a(key),None)
+        setattrs(previous,id="@+id/widget_previous_"+kind,importantForAccessibility="no")
+        flip=ET.Element("ViewFlipper")
+        setattrs(flip,id="@+id/widget_flip_"+kind,layout_width="match_parent",layout_height="wrap_content",
+                 animateFirstView="false",autoStart="false",
+                 inAnimation="@anim/widget_flip_in",outAnimation="@anim/widget_flip_out")
+        left.remove(clock)
+        left.insert(index,flip)
+        flip.extend([clock,previous])
     frame=root.find("./FrameLayout")
     flipper=frame.find(".//ViewFlipper")
     assert flipper is not None
@@ -76,5 +90,12 @@ def main():
              centerColor="#99415268",endColor="#66364A64")
     setattrs(ET.SubElement(glass,"stroke"),width="1dp",color="#66EAF5FF")
     ET.ElementTree(glass).write(res/"drawable/clock_glass.xml",encoding="utf-8",xml_declaration=True)
+    anim=res/"anim"
+    anim.mkdir(exist_ok=True)
+    for name,start,end,delay in (("in","0.08","1","115"),("out","1","0.08","0")):
+        scale=ET.Element("scale")
+        setattrs(scale,fromXScale="1",toXScale="1",fromYScale=start,toYScale=end,
+                 pivotX="50%",pivotY="50%",duration="115",startOffset=delay)
+        ET.ElementTree(scale).write(anim/f"widget_flip_{name}.xml",encoding="utf-8",xml_declaration=True)
     print("Compact 4x2 transparent widget resources patched; original view IDs preserved.")
 if __name__=="__main__": main()

@@ -163,6 +163,13 @@ if (-not $SkipAssets) {
   $aiDir = Join-Path $Root "upgrade\assets\ai"
   if (Test-Path $aiDir) { $env:MIKAN_AI_DIR = $aiDir } else { Remove-Item Env:\MIKAN_AI_DIR -ErrorAction SilentlyContinue }
   Run $Java @("-cp", $desktop, "tw.mikan.weather.upgrade.WidgetAssets", $drawable) "WidgetAssets drawables"
+  if ($env:MIKAN_REQUIRE_FINAL_ART -eq "1") {
+    $finalArt = Join-Path $Root "upgrade\assets\final-art"
+    if ($GenArt) {
+      Run "python" @((Join-Path $Root "ci\comfy_gen.py"), "--jobs", (Join-Path $Root "ci\final-art-jobs.json"), "--out", $finalArt, "--timeout", "86400") "final-art generation"
+    }
+    Run "python" @((Join-Path $Root "ci\install-final-art.py"), $finalArt, $drawable) "final-art install"
+  }
   $png = (Get-ChildItem $drawable -Filter *.png -File).Count
   Write-Host "  drawable PNGs in drawable-nodpi: $png"
   if (Test-Path $aiDir) {

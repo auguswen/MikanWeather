@@ -67,6 +67,43 @@ public final class Lighting {
         return ALL[light.ordinal()];
     }
 
+    /** Blend neighboring grades for forty minutes around the local transition. */
+    public static Lighting at(java.time.LocalTime time) {
+        SceneEngine.Light[] order={SceneEngine.Light.DEEP_NIGHT,SceneEngine.Light.DAWN,
+            SceneEngine.Light.DAY,SceneEngine.Light.DUSK,SceneEngine.Light.NIGHT};
+        int[] centers={0,300,420,1020,1140};
+        double minute=time.toSecondOfDay()/60.0;
+        for(int i=0;i<centers.length;i++){
+            double difference=(minute-centers[i]+2160)%1440-720;
+            if(Math.abs(difference)<20){
+                float t=(float)((difference+20)/40);
+                return mix(of(order[(i+4)%5]),of(order[i]),t*t*(3-2*t));
+            }
+        }
+        for(int i=centers.length-1;i>=0;i--)if(minute>=centers[i])return of(order[i]);
+        return of(order[0]);
+    }
+
+    private static Lighting mix(Lighting a,Lighting b,float t){
+        return new Lighting(t<.5f?a.state:b.state,
+            ScenePainter.lerp(a.skyTop,b.skyTop,t),ScenePainter.lerp(a.skyMid,b.skyMid,t),
+            ScenePainter.lerp(a.skyHorizon,b.skyHorizon,t),blendAmbient(a.ambient,b.ambient,t),
+            ScenePainter.lerp(a.sunColor,b.sunColor,t),ScenePainter.lerp(a.shadowColor,b.shadowColor,t),
+            between(a.sunX,b.sunX,t),between(a.sunY,b.sunY,t),between(a.sunRadius,b.sunRadius,t),
+            between(a.starAlpha,b.starAlpha,t),between(a.shadowStrength,b.shadowStrength,t),
+            between(a.warmth,b.warmth,t));
+    }
+
+    private static int blendAmbient(int first,int last,float t){
+        int alpha=Math.round(between(first>>>24,last>>>24,t));
+        int rgb=ScenePainter.lerp(first,last,t)&0xffffff;
+        return (alpha<<24)|rgb;
+    }
+
+    private static float between(float first,float last,float t){
+        return first+(last-first)*t;
+    }
+
     public boolean night() {
         return state == SceneEngine.Light.NIGHT || state == SceneEngine.Light.DEEP_NIGHT;
     }

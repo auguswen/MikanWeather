@@ -41,10 +41,15 @@ public final class ScenePainter {
  static float windNorm(SceneEngine.Climate w){return Float.isFinite(w.wind)?Math.max(0,Math.min(1,w.wind/20)):.0f;}
 
  public static void draw(Surface g,SceneEngine.Frame frame,SceneEngine.Climate climate,FlipClock.Frame clock,double seconds,String city,String temperature,String condition){
+  draw(g,frame,climate,clock,seconds,city,temperature,condition,Lighting.of(frame.light),
+      SeasonScene.termByName(frame.term));
+ }
+
+ static void draw(Surface g,SceneEngine.Frame frame,SceneEngine.Climate climate,FlipClock.Frame clock,
+                  double seconds,String city,String temperature,String condition,Lighting light,
+                  SeasonScene.TermOverlay term){
   Camera cam=Camera.drift(seconds,windNorm(climate));
-  Lighting light=Lighting.of(frame.light);
   SeasonScene season=SeasonScene.of(frame.season);
-  SeasonScene.TermOverlay term=SeasonScene.termByName(frame.term);
   WeatherLayer.Partition fx=WeatherLayer.sampleLayered(climate,frame.season,frame.light,seconds);
   drawSky(g,cam,light,climate,frame,seconds);
   drawFar(g,cam,season,light,seconds);

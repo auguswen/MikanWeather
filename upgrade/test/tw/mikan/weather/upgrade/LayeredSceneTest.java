@@ -56,6 +56,13 @@ public final class LayeredSceneTest {
  static int distinctFill(BufferedImage b){HashSet<Integer> set=new HashSet<>();for(int y=0;y<b.getHeight();y+=2)for(int x=0;x<b.getWidth();x+=2)set.add(b.getRGB(x,y));return set.size();}
  static int opaque(BufferedImage b){int n=0,t=0;for(int y=0;y<b.getHeight();y+=3)for(int x=0;x<b.getWidth();x+=3){t++;if(((b.getRGB(x,y)>>>24)&255)>200)n++;}return 100*n/t;}
  public static void main(String[] args){
+  Lighting dawn=Lighting.at(java.time.LocalTime.of(5,0));
+  check(dawn.skyTop!=Lighting.of(SceneEngine.Light.DAWN).skyTop
+      && dawn.skyTop!=Lighting.of(SceneEngine.Light.DEEP_NIGHT).skyTop,"dawn blends both grades");
+  SeasonScene.TermOverlay before=SeasonScene.atmosphere(359.999);
+  SeasonScene.TermOverlay after=SeasonScene.atmosphere(.001);
+  check(before.index==23 && after.index==0 && Math.abs(before.intensity-after.intensity)<.01,
+      "solar grade is continuous across 360-degree seam");
   // 1. Seven layers, strict back-to-front order, UI last and non-parallaxing.
   check(DepthLayer.BACK_TO_FRONT.length==7,"seven layers");
   check(DepthLayer.BACK_TO_FRONT[6]==DepthLayer.UI,"UI is nearest/last");

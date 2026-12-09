@@ -125,6 +125,21 @@ public final class SeasonScene {
         return TERMS[0];
     }
 
+    /** Grade adjacent solar terms across the boundary, without changing the calendar label. */
+    public static TermOverlay atmosphere(double longitude){
+        double index=longitude/15;
+        int nearest=(int)Math.round(index);
+        float distance=(float)(index-nearest);
+        if(Math.abs(distance)>=.05f)return term((int)index);
+        TermOverlay previous=term(nearest-1),next=term(nearest);
+        float t=(distance+.05f)/.10f;
+        t=t*t*(3-2*t);
+        TermOverlay current=distance<0?previous:next;
+        return new TermOverlay(current.index,current.name,current.season,
+            ScenePainter.lerp(previous.accent,next.accent,t),
+            previous.intensity+(next.intensity-previous.intensity)*t,current.kind);
+    }
+
     public static String[] termNames() {
         return NAMES.clone();
     }

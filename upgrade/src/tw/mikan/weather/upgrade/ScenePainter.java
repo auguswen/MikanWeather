@@ -296,28 +296,39 @@ public final class ScenePainter {
  }
 
  static void limb(Surface g,float x,float y,float length,float hip,float knee,int coat,int paw){
-  g.save();g.translate(x,y);g.rotate(hip);g.ovalGradient(-9,-5,18,length*.62f,shade(coat,1.15f),shade(coat,.65f));g.translate(0,length*.49f);g.rotate(knee);g.ovalGradient(-8,-4,16,length*.56f,shade(coat,1.1f),shade(coat,.7f));g.ellipse(-10,length*.44f,22,10,paw);g.restore();
+  g.save();g.translate(x,y);g.rotate(hip);g.ellipse(-9,-5,18,length*.62f,coat);g.translate(0,length*.49f);g.rotate(knee);g.ellipse(-8,-4,16,length*.56f,coat);g.ellipse(-10,length*.44f,22,10,paw);g.restore();
  }
  static void cat(Surface g,float x,float y,int direction,MotionRig.Profile f,SceneEngine.Cat id,MotionRig.Pose p){
-  int coat=rgb(f.coat),dark=shade(f.coat,.62f),highlight=shade(f.coat,1.22f),paw=rgb(f.chest);
+  int coat=rgb(f.coat),paw=rgb(f.chest);
   g.ovalGradient(x-75,y+37,150,21,0x66000000,0x00000000);
   g.save();g.translate(x,y+p.bodyY);g.scale(direction,1);g.rotate(p.bodyAngle);g.scale(p.bodyScale,1);
   float bw=110*f.body,hh=66*f.head,leg=48*f.legs;
   for(int i=1;i<4;i+=2)limb(g,i==1?bw*.27f:-bw*.28f,0,leg,p.hip[i],p.knee[i],shade(f.coat,.82f),shade(f.chest,.82f));
-  g.save();g.translate(-bw*.45f,-10);g.rotate(-55+p.tailAngle);g.ovalGradient(-12,-62*f.tail,24,69*f.tail,highlight,dark);g.ellipse(-12,-68*f.tail,24,22,shade(f.markings,1.1f));g.restore();
-  g.ovalGradient(-bw*.5f,-51,bw,70,highlight,dark);g.ellipse(bw*.19f,-31,31,48,paw);
+  g.save();g.translate(-bw*.45f,-10);g.rotate(-55+p.tailAngle);g.ellipse(-12,-62*f.tail,24,69*f.tail,coat);g.ellipse(-12,-68*f.tail,24,22,shade(f.markings,1.1f));g.restore();
+  g.ellipse(-bw*.5f,-51,bw,70,coat);g.ellipse(bw*.19f,-31,31,48,paw);
   if(id==SceneEngine.Cat.FRI_HANA){g.ellipse(-bw*.32f,-42,33,28,rgb(0x4b423e));g.ellipse(-bw*.04f,-45,29,35,rgb(0xc87536));}
   if(id==SceneEngine.Cat.MON_MIKAN||id==SceneEngine.Cat.WED_SILVER||id==SceneEngine.Cat.SUN_CHUBBY){for(int i=0;i<3;i++)g.line(-bw*.3f+i*19,-44,-bw*.22f+i*19,-20,5,rgb(f.markings));}
   for(int i=0;i<4;i+=2)limb(g,i==0?bw*.28f:-bw*.28f,2,leg,p.hip[i],p.knee[i],coat,paw);
   g.save();g.translate(bw*.38f,-37);g.rotate(p.headAngle);
-  float e=27*f.ear;g.polygon(new float[]{-hh*.39f,-hh*.23f,-hh*.40f,-hh*.25f-e,-hh*.08f,-hh*.35f},coat);g.polygon(new float[]{hh*.08f,-hh*.35f,hh*.38f,-hh*.25f-e,hh*.42f,-hh*.21f},coat);
-  g.polygon(new float[]{-hh*.32f,-hh*.28f,-hh*.33f,-hh*.28f-e*.64f,-hh*.15f,-hh*.35f},0xffd99c9c);g.polygon(new float[]{hh*.15f,-hh*.35f,hh*.32f,-hh*.28f-e*.64f,hh*.33f,-hh*.28f},0xffd99c9c);
-  g.ovalGradient(-hh*.5f,-hh*.5f,hh,hh*.88f,highlight,dark);g.ellipse(-hh*.28f,-hh*.02f,hh*.57f,hh*.29f,paw);
+  ear(g, -hh*.29f, -hh*.31f, hh, f.ear, -1, p.earAngle, coat);
+  ear(g, hh*.29f, -hh*.31f, hh, f.ear, 1, p.earAngle, coat);
+  g.ellipse(-hh*.5f,-hh*.5f,hh,hh*.88f,coat);
+  g.ellipse(-hh*.28f,-hh*.02f,hh*.57f,hh*.29f,paw);
   if(id==SceneEngine.Cat.SAT_PUDDING)g.ellipse(-hh*.36f,-hh*.31f,hh*.72f,hh*.53f,rgb(f.markings));
   if(id==SceneEngine.Cat.FRI_HANA){g.ellipse(-hh*.43f,-hh*.32f,hh*.32f,hh*.26f,rgb(0x453b35));g.ellipse(hh*.12f,-hh*.34f,hh*.3f,hh*.26f,rgb(0xd08a42));}
   if(id==SceneEngine.Cat.THU_KURO)g.ellipse(-hh*.095f,-hh*.48f,hh*.19f,hh*.62f,paw);
   for(int i=-1;i<=1;i+=2){float ex=i*hh*.21f,ey=-hh*.15f,eh=13*Math.max(.05f,p.eyeOpen);g.ellipse(ex-7,ey-eh/2,14,eh,rgb(f.eyes));g.ellipse(ex-3,ey-eh*.4f,6,eh*.8f,0xff202125);if(eh>4)g.ellipse(ex-4,ey-eh*.36f,3,3,0xffffffff);g.line(i*hh*.22f,4,i*hh*.48f,2,1,0x99ffffff);}
   g.polygon(new float[]{-4,0,4,0,0,4},0xffd88a91);g.ellipse(-4,5,8,2+8*p.mouthOpen,0xff6a3839);g.restore();g.restore();
+ }
+ private static void ear(Surface g, float x, float y, float head, float height, int side, float angle, int coat) {
+  g.save();
+  g.translate(x, y);
+  g.scale(side, 1);
+  g.rotate(angle);
+  float tip = 27 * height;
+  g.polygon(new float[]{-head*.19f, 1, head*.11f, -tip, head*.16f, head*.11f}, coat);
+  g.polygon(new float[]{-head*.09f, 0, head*.08f, -tip*.62f, head*.09f, head*.05f}, 0xffd99c9c);
+  g.restore();
  }
  private ScenePainter(){}
 }

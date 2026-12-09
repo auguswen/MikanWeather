@@ -19,9 +19,9 @@ with zipfile.ZipFile(apk) as z:
         got = sum(1 for n in names if n.rsplit("/", 1)[-1].startswith(prefix))
         assert got == want, "%s frame count %d != %d" % (prefix, got, want)
     bg = [n.rsplit("/", 1)[-1] for n in names if n.rsplit("/", 1)[-1].startswith("bg_")]
-    assert len(bg) in (0, 8), "unexpected bg_ count %d" % len(bg)
+    assert len(bg) in (0, 20), "unexpected bg_ count %d" % len(bg)
     for s in range(4):
-        for m in (0, 1):
+        for m in range(5):
             if bg:
                 assert ("bg_%d_%d.png" % (s, m)) in bg, "missing bg_%d_%d" % (s, m)
 print("zip OK; classes.dex + classes2.dex(WidgetMotion); mc_/mw_/ms_ frame counts verified; bg_=%d" % len(bg))

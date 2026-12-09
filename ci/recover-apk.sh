@@ -44,7 +44,7 @@ javac --release 8 -encoding UTF-8 -d "$tmp/desktop-classes" $(find upgrade/src u
 java -cp "$tmp/desktop-classes" tw.mikan.weather.upgrade.SceneEngineTest | tee out/scene-tests.txt
 java -cp "$tmp/desktop-classes" tw.mikan.weather.upgrade.AnimationTest | tee -a out/scene-tests.txt
 java -cp "$tmp/desktop-classes" tw.mikan.weather.upgrade.LayeredSceneTest | tee -a out/scene-tests.txt
-java -Djava.awt.headless=true -cp "$tmp/desktop-classes" tw.mikan.weather.upgrade.WidgetAssets "$tmp/recovered-preview/res/drawable-nodpi"
+MIKAN_AI_DIR="${MIKAN_AI_DIR:-$PWD/upgrade/assets/ai}" java -Djava.awt.headless=true -cp "$tmp/desktop-classes" tw.mikan.weather.upgrade.WidgetAssets "$tmp/recovered-preview/res/drawable-nodpi"
 # Emit the hashed asset manifest (drawables already generated above; no master images in CI).
 java -cp "$tmp/desktop-classes" tw.mikan.weather.upgrade.WidgetAssets - out/assets | tee -a out/scene-tests.txt
 # Android source is kept in Git; generate the exact existing resource name from recovered layout.

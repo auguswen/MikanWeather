@@ -66,12 +66,23 @@ public final class WidgetAssets {
  static void termFrame(File out,int s,int i){
   BufferedImage b=newImage(320,160);
   Graphics2D g=b.createGraphics();Preview p=new Preview(g);
-  int season=((s+3)%24)/6;float t=i/(float)FRAMES;
+  SeasonScene.TermOverlay term=SeasonScene.term(s);
+  float phase=i/(float)FRAMES;
   for(int j=0;j<9;j++){
-   float x=320*WeatherLayer.unit(WeatherLayer.hash(j,s+7)+t*.1);
-   float y=160*WeatherLayer.unit(WeatherLayer.hash(j,s+31)+t*.16);
-   int color=season==0?0xffe5c2:season==1?0xcce8a2:season==2?0xd99539:0xc2d9e9;
-   p.save();p.translate(x,y);p.rotate(360*t+j*29);p.ellipse(-2,-1,4+(s%6)*.3f,2,ScenePainter.opacity(color,.45f));p.restore();
+   float x=320*WeatherLayer.unit(WeatherLayer.hash(j,s+7)+.05*Math.sin(2*Math.PI*phase+j));
+   float y=160*WeatherLayer.unit(WeatherLayer.hash(j,s+31)+.04*Math.cos(2*Math.PI*phase+j));
+   int tint=ScenePainter.opacity(term.accent,term.intensity);
+   switch(term.kind){
+    case MIST:p.ovalGradient(x-45,y-6,90,12,tint,0);break;
+    case HEAT:p.line(x,y,x+3*(float)Math.sin(2*Math.PI*phase+j),y-9,1,tint);break;
+    case SNOW:case FROST:case GLOW:
+     // Seasonal sparkle remains near the ground, separate from observed snowfall.
+     y=116+y*.23f;
+     p.ovalGradient(x-4,y-4,8,8,tint,0);break;
+    default:
+     p.save();p.translate(x,y);p.rotate(360*phase+j*29);
+     p.ellipse(-2,-1,term.kind==WeatherLayer.Kind.PETAL?4:6,2,tint);p.restore();
+   }
   }
   g.dispose();
   try{save(b,out,"ms_"+s+"_"+i);}catch(Exception e){throw new IllegalStateException(e);}
@@ -124,7 +135,7 @@ public final class WidgetAssets {
   g.dispose();
   return b;
  }
- /** Bakes AI-generated seasonal scene plates into widget background drawables (bg_<season>_<0 day|1 night>). */
+ /** Bakes AI-generated seasonal scene plates into widget background drawables (bg_<season>_<light>). */
  static void aiBackgrounds(File out,File aiDir)throws Exception{
   int baked=0;
   for(SceneEngine.Season s:SceneEngine.Season.values()){
@@ -132,26 +143,30 @@ public final class WidgetAssets {
    if(!src.isFile())continue;
    BufferedImage img=ImageIO.read(src);
    if(img==null)continue;
-   save(grade(img,false),out,"bg_"+s.ordinal()+"_0");
-   save(grade(img,true),out,"bg_"+s.ordinal()+"_1");
-   baked+=2;
+   for(SceneEngine.Light light:SceneEngine.Light.values()){
+    save(grade(img,light),out,"bg_"+s.ordinal()+"_"+light.ordinal());
+    baked++;
+   }
   }
   System.out.println("AI scene backgrounds baked: "+baked+" from "+aiDir);
  }
  static int clamp(int v){return v<0?0:v>255?255:v;}
- static BufferedImage grade(BufferedImage src,boolean night){
+ static BufferedImage grade(BufferedImage src,SceneEngine.Light light){
   int w=1000,h=500;BufferedImage b=newImage(w,h);Graphics2D g=b.createGraphics();
   g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BILINEAR);
   g.setRenderingHint(RenderingHints.KEY_RENDERING,RenderingHints.VALUE_RENDER_QUALITY);
   g.drawImage(src,0,0,w,h,null);g.dispose();
-  if(night){
-   for(int y=0;y<h;y++){
-    float v=1f-.32f*(y/(float)(h-1));
-    for(int x=0;x<w;x++){
-     int argb=b.getRGB(x,y),a=(argb>>>24)&255,r=(argb>>16)&255,gg=(argb>>8)&255,bb=argb&255;
-     r=clamp(Math.round(r*.52f*v)+6);gg=clamp(Math.round(gg*.56f*v)+8);bb=clamp(Math.round(bb*.82f*v)+14);
-     b.setRGB(x,y,(a<<24)|(r<<16)|(gg<<8)|bb);
-    }
+  float[][] gains={{.89f,.78f,.74f},{1,1,1},{.82f,.62f,.58f},{.52f,.56f,.82f},{.36f,.42f,.66f}};
+  float[] gain=gains[light.ordinal()];
+  for(int y=0;y<h;y++){
+   for(int x=0;x<w;x++){
+    int argb=b.getRGB(x,y);
+    int edge=Math.min(Math.min(x,w-1-x),Math.min(y,h-1-y));
+    int alpha=Math.round((argb>>>24)*Math.min(1,edge/20f));
+    int r=clamp(Math.round(((argb>>>16)&255)*gain[0]));
+    int gg=clamp(Math.round(((argb>>>8)&255)*gain[1]));
+    int bb=clamp(Math.round((argb&255)*gain[2]));
+    b.setRGB(x,y,(alpha<<24)|(r<<16)|(gg<<8)|bb);
    }
   }
   return b;

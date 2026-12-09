@@ -44,8 +44,7 @@ public final class WidgetMotion {
    int sceneBg=id(c,"id","scene_bg");
    if(sceneBg!=0){
     SceneEngine.Season season=SceneEngine.season(now);
-    boolean dark=night||light==SceneEngine.Light.DUSK;
-    int bg=id(c,"drawable","bg_"+season.ordinal()+"_"+(dark?1:0));
+    int bg=id(c,"drawable","bg_"+season.ordinal()+"_"+light.ordinal());
     if(bg!=0)root.setImageViewResource(sceneBg,bg);
    }
    // Original text, click targets, city, forecast, and background remain intact.

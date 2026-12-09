@@ -42,15 +42,14 @@ public final class ScenePainter {
 
  public static void draw(Surface g,SceneEngine.Frame frame,SceneEngine.Climate climate,FlipClock.Frame clock,double seconds,String city,String temperature,String condition){
   draw(g,frame,climate,clock,seconds,city,temperature,condition,Lighting.of(frame.light),
-      SeasonScene.termByName(frame.term));
+      SeasonScene.termByName(frame.term),SeasonScene.of(frame.season));
  }
 
  static void draw(Surface g,SceneEngine.Frame frame,SceneEngine.Climate climate,FlipClock.Frame clock,
                   double seconds,String city,String temperature,String condition,Lighting light,
-                  SeasonScene.TermOverlay term){
+                  SeasonScene.TermOverlay term,SeasonScene season){
   Camera cam=Camera.drift(seconds,windNorm(climate));
-  SeasonScene season=SeasonScene.of(frame.season);
-  WeatherLayer.Partition fx=WeatherLayer.sampleLayered(climate,frame.season,frame.light,seconds);
+  WeatherLayer.Partition fx=WeatherLayer.sampleLayered(climate,frame.season,light.state,seconds);
   drawSky(g,cam,light,climate,frame,seconds);
   drawFar(g,cam,season,light,seconds);
   drawMid(g,cam,season,term,light,climate,seconds);

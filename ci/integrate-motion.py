@@ -48,7 +48,11 @@ flipper.set(a("flipInterval"),"250")
 # Keep the original backdrop ID and put the new effects above it but below the information row.
 backdrop=next(child for child in frame if child.get(a("id"))=="@id/backdrop")
 above_backdrop=list(frame).index(backdrop)+1
-for index,name in enumerate(("far_scene_motion","weather_motion","climate_motion","season_motion","near_scene_motion"),above_backdrop):
+for index,name in enumerate(("far_scene_motion","season_dissolve","mid_scene_motion","weather_motion","climate_motion","season_motion","near_scene_motion"),above_backdrop):
+ if name=="season_dissolve":
+  frame.insert(index,el("ImageView",id="@+id/"+name,layout_width="match_parent",
+   layout_height="match_parent",scaleType="centerCrop",visibility="gone",importantForAccessibility="no"))
+  continue
  v=el("ViewFlipper",id="@+id/"+name,layout_width="match_parent",layout_height="match_parent",autoStart="true",flipInterval="250",importantForAccessibility="no")
  frame.insert(index,v)
 t.write(layout,encoding="utf-8",xml_declaration=True)

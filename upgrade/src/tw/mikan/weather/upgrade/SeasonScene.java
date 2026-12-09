@@ -125,6 +125,41 @@ public final class SeasonScene {
         return TERMS[0];
     }
 
+    public static final class Transition {
+        public final SceneEngine.Season from, to;
+        public final float mix;
+
+        private Transition(SceneEngine.Season from,SceneEngine.Season to,float mix){
+            this.from=from;
+            this.to=to;
+            this.mix=mix;
+        }
+
+        public SeasonScene palette() {
+            SeasonScene a=of(from),b=of(to);
+            if(from==to)return a;
+            return new SeasonScene(mix<.5f?from:to,
+                ScenePainter.lerp(a.farHaze,b.farHaze,mix),ScenePainter.lerp(a.farTone,b.farTone,mix),
+                ScenePainter.lerp(a.midTone,b.midTone,mix),ScenePainter.lerp(a.groundTone,b.groundTone,mix),
+                ScenePainter.lerp(a.groundDeep,b.groundDeep,mix),ScenePainter.lerp(a.foliage,b.foliage,mix),
+                a.foliageDensity+(b.foliageDensity-a.foliageDensity)*mix);
+        }
+    }
+
+    /** Crossfade the four palettes over four degrees of solar longitude around each season start. */
+    public static Transition transition(double longitude) {
+        double position=(longitude+45)%360/90;
+        int nearest=(int)Math.round(position);
+        double delta=(position-nearest)*90;
+        SceneEngine.Season[] seasons=SceneEngine.Season.values();
+        if(Math.abs(delta)>=2){
+            SceneEngine.Season current=seasons[(int)position];
+            return new Transition(current,current,0);
+        }
+        float t=(float)((delta+2)/4);
+        return new Transition(seasons[(nearest+3)%4],seasons[nearest%4],t*t*(3-2*t));
+    }
+
     /** Grade adjacent solar terms across the boundary, without changing the calendar label. */
     public static TermOverlay atmosphere(double longitude){
         double index=longitude/15;

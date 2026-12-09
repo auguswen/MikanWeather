@@ -152,7 +152,19 @@ public final class WidgetMotion {
             int manual = context.getSharedPreferences("mikan", Context.MODE_PRIVATE).getInt("season", -1);
             int season = manual >= 0 && manual < SceneEngine.Season.values().length
                 ? manual : SceneEngine.season(now).ordinal();
-            backdrop(context, root, id(context, "drawable", "bg_" + season + "_" + light.ordinal()), saver);
+            SeasonScene.Transition change=SeasonScene.transition(SceneEngine.solarLongitude(now));
+            int base=manual>=0 && manual<SceneEngine.Season.values().length?season:change.from.ordinal();
+            int overlay=required(context,"id","season_dissolve");
+            int next=id(context,"drawable","bg_"+change.to.ordinal()+"_"+light.ordinal());
+            boolean dissolve=base!=change.to.ordinal() && change.mix>0 && next!=0
+                && !(manual>=0 && manual<SceneEngine.Season.values().length);
+            root.setViewVisibility(overlay,dissolve?View.VISIBLE:View.GONE);
+            if(dissolve){
+                root.setImageViewResource(overlay,next);
+                root.setInt(overlay,"setImageAlpha",Math.round(255*change.mix));
+            }
+            backdrop(context, root, id(context,"drawable","bg_"+base+"_"+light.ordinal()), saver);
+            clip(context, root, "mid_scene_motion", "pm_" + season + "_", saver?0:BASE_FRAMES, 8, 250);
             clip(context, root, "near_scene_motion", "pf_" + season + "_", saver?0:BASE_FRAMES, 8, 250);
         } catch (RuntimeException error) {
             Log.w("MikanMotion", "Animation resources unavailable; retain original widget", error);

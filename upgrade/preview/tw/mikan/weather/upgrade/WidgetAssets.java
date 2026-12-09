@@ -99,6 +99,23 @@ public final class WidgetAssets {
   g.dispose();
   save(b,out,"pf_"+season.ordinal()+"_"+i);
  }
+ static void midgroundFrame(File out,SceneEngine.Season season,int i)throws Exception{
+  BufferedImage b=newImage(288,144);
+  Graphics2D g=b.createGraphics();
+  Preview p=new Preview(g);
+  g.scale(288.0/1000,144.0/360);
+  double phase=i/8.0;
+  Camera cam=Camera.loop(phase);
+  int tint=SeasonScene.of(season).farHaze;
+  for(int j=0;j<5;j++){
+   float x=WeatherLayer.hash(j,87)*1000+cam.offsetX(DepthLayer.MID,102);
+   float y=180+WeatherLayer.hash(j,88)*88+cam.offsetY(DepthLayer.MID,29);
+   float alpha=(float)(.09+.025*Math.cos(phase*2*Math.PI+j));
+   p.ovalGradient(x-110,y,220,24,ScenePainter.opacity(tint,alpha),0);
+  }
+  g.dispose();
+  save(b,out,"pm_"+season.ordinal()+"_"+i);
+ }
  /** Flip digit tile (0-9) used by the glass flip clock. */
  static void digit(File out,int d){
   BufferedImage b=newImage(96,128);
@@ -247,7 +264,10 @@ public final class WidgetAssets {
    }
    for(int s=0;s<24;s++)for(int i=0;i<FRAMES;i++)termFrame(out,s,i);
    for(SceneEngine.Season season:SceneEngine.Season.values())
-    for(int i=0;i<8;i++)foregroundFrame(out,season,i);
+    for(int i=0;i<8;i++){
+     foregroundFrame(out,season,i);
+     midgroundFrame(out,season,i);
+    }
    for(int d=0;d<10;d++)digit(out,d);
    for(int d=0;d<7;d++)weekday(out,d);
    for(SceneEngine.Weather w:SceneEngine.Weather.values()){weatherIcon(out,w,0);weatherIcon(out,w,1);}

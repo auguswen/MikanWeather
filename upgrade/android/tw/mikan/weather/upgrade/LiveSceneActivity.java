@@ -30,6 +30,7 @@ public final class LiveSceneActivity extends Activity {
         private long gradeSecond=Long.MIN_VALUE;
         private Lighting lighting;
         private SeasonScene.TermOverlay term;
+        private SeasonScene season;
 
         Scene(Context context, SceneEngine.Climate climate, int city) {
             super(context);
@@ -57,7 +58,9 @@ public final class LiveSceneActivity extends Activity {
             if(gradeSecond!=epochSecond){
                 gradeSecond=epochSecond;
                 lighting=Sunlight.lightingAt(city,now);
-                term=SeasonScene.atmosphere(SceneEngine.solarLongitude(now));
+                double longitude=SceneEngine.solarLongitude(now);
+                term=SeasonScene.atmosphere(longitude);
+                season=SeasonScene.transition(longitude).palette();
             }
             long elapsed = SystemClock.elapsedRealtime();
             boolean saver = power != null && power.isPowerSaveMode();
@@ -72,7 +75,7 @@ public final class LiveSceneActivity extends Activity {
             canvas.clipRect(0, 0, 1000, 360);
             String temperature = Float.isFinite(climate.temperature) ? Math.round(climate.temperature) + "°C" : "—";
             ScenePainter.draw(new AndroidSceneSurface(canvas), engine.tick(now, climate, delta), climate,
-                FlipClock.at(saver ? now.withSecond(1) : now), seconds, "橘日氣象", temperature, "", lighting, term);
+                FlipClock.at(saver ? now.withSecond(1) : now), seconds, "橘日氣象", temperature, "", lighting, term, season);
             canvas.restore();
             if (isAttachedToWindow() && isShown() && hasWindowFocus()) postInvalidateDelayed(saver ? 1000 : 42);
         }

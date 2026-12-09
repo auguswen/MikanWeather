@@ -65,6 +65,10 @@ public final class LayeredSceneTest {
       "Taipei sunset moves with the season");
   check(!Sunlight.forCity(6,java.time.LocalDate.of(2026,6,21)).sunrise.equals(summer.sunrise),
       "selected location changes sunrise");
+  SeasonScene.Transition spring=SeasonScene.transition(315);
+  check(spring.from==SceneEngine.Season.WINTER && spring.to==SceneEngine.Season.SPRING
+      && Math.abs(spring.mix-.5f)<.01,"winter-to-spring blends across longitude wrap");
+  check(SeasonScene.transition(90).from==SceneEngine.Season.SUMMER,"stable season");
   Lighting dawn=Lighting.at(java.time.LocalTime.of(5,0));
   check(dawn.skyTop!=Lighting.of(SceneEngine.Light.DAWN).skyTop
       && dawn.skyTop!=Lighting.of(SceneEngine.Light.DEEP_NIGHT).skyTop,"dawn blends both grades");

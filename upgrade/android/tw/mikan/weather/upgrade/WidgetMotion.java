@@ -157,7 +157,8 @@ public final class WidgetMotion {
             boolean night = light == SceneEngine.Light.NIGHT || light == SceneEngine.Light.DEEP_NIGHT;
             String weather = climate.weather == SceneEngine.Weather.CLEAR && night
                 ? "night" : String.valueOf(climate.weather.ordinal());
-            String thermal = climate.cold() ? "cold" : climate.hot() ? "heat" : climate.windy() ? "wind" : null;
+            String thermal=climate.cold()?"cold":climate.hot()?"heat":null;
+            if(climate.windy())thermal=thermal==null?"wind":thermal+"_wind";
             int effects=saver?0:count;
             clip(context, root, "weather_motion", "mw_" + weather + "_",
                 climate.weather == SceneEngine.Weather.UNKNOWN ? 0 : effects, 16, interval);

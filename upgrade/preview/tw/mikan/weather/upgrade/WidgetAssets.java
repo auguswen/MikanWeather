@@ -53,6 +53,30 @@ public final class WidgetAssets {
   Camera camera=Camera.drift(seconds);
   SeasonScene season=SeasonScene.of(SceneEngine.Season.SUMMER);
   Lighting lighting=Lighting.of(light);
+  // Grade the photographic plate with translucent, condition-specific atmosphere.
+  float drift=(float)Math.sin(i*2*Math.PI/FRAMES);
+  switch(climate.weather){
+   case CLEAR:
+    if(light==SceneEngine.Light.DAY)
+     painter.ovalGradient(540+25*drift,-130,540,310,0x24ffe3a5,0);
+    break;
+   case CLOUD:
+    painter.ovalGradient(80+30*drift,-60,660,255,0x38556376,0);
+    break;
+   case OVERCAST:case THUNDER:
+    painter.ovalGradient(-125+40*drift,-100,1250,420,0x69546173,0);
+    break;
+   case DRIZZLE:case RAIN:case HEAVY_RAIN:
+    painter.ovalGradient(-20,230+6*drift,1050,205,0x28445d73,0);
+    break;
+   case FOG:
+    painter.ovalGradient(-40+25*drift,95,1080,250,0x28e9edf0,0);
+    break;
+   case SNOW:
+    painter.ovalGradient(80,260+4*drift,840,120,0x43e6f1fa,0);
+    break;
+   default:break;
+  }
   WeatherLayer.Partition particles=WeatherLayer.sampleLayered(climate,season.season,light,seconds);
   ScenePainter.drawParticles(painter,camera,particles.back,climate,season,lighting,seconds,DepthLayer.FX);
   ScenePainter.drawParticles(painter,camera,particles.front,climate,season,lighting,seconds,DepthLayer.FX);
@@ -225,8 +249,8 @@ public final class WidgetAssets {
   sb.append("  \"categories\": {\n");
   sb.append("    \"catFrames\": {\"prefix\":\"mc_\",\"cats\":7,\"actions\":").append(SceneEngine.Action.values().length)
     .append(",\"frames\":").append(FRAMES).append(",\"count\":").append(7*SceneEngine.Action.values().length*FRAMES).append("},\n");
-  sb.append("    \"weatherFrames\": {\"prefix\":\"mw_\",\"categories\":14,\"frames\":").append(FRAMES)
-    .append(",\"count\":").append(14*FRAMES).append("},\n");
+  sb.append("    \"weatherFrames\": {\"prefix\":\"mw_\",\"categories\":16,\"frames\":").append(FRAMES)
+    .append(",\"count\":").append(16*FRAMES).append("},\n");
   sb.append("    \"solarTermFrames\": {\"prefix\":\"ms_\",\"terms\":24,\"frames\":").append(FRAMES)
     .append(",\"count\":").append(24*FRAMES).append("},\n");
   sb.append("    \"flipDigits\": {\"prefix\":\"digit_\",\"count\":10},\n");
@@ -261,6 +285,8 @@ public final class WidgetAssets {
     weatherFrame(out,"mw_wind_",new SceneEngine.Climate(-1,14,Float.NaN),SceneEngine.Light.DAY,i);
     weatherFrame(out,"mw_cold_",new SceneEngine.Climate(-1,Float.NaN,7),SceneEngine.Light.DAY,i);
     weatherFrame(out,"mw_heat_",new SceneEngine.Climate(-1,Float.NaN,34),SceneEngine.Light.DAY,i);
+    weatherFrame(out,"mw_cold_wind_",new SceneEngine.Climate(-1,14,7),SceneEngine.Light.DAY,i);
+    weatherFrame(out,"mw_heat_wind_",new SceneEngine.Climate(-1,14,34),SceneEngine.Light.DAY,i);
    }
    for(int s=0;s<24;s++)for(int i=0;i<FRAMES;i++)termFrame(out,s,i);
    for(SceneEngine.Season season:SceneEngine.Season.values())

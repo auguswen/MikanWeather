@@ -4,6 +4,7 @@ import java.awt.*;import java.awt.geom.*;import java.awt.image.*;import java.io.
 public final class Preview implements ScenePainter.Surface {
  Graphics2D g;ArrayDeque<Graphics2D> stack=new ArrayDeque<>();Preview(Graphics2D graphics){g=graphics;g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);}
  Color col(int c){return new Color(c,true);}public void save(){stack.push(g);g=(Graphics2D)g.create();}public void restore(){g.dispose();g=stack.pop();}public void translate(float x,float y){g.translate(x,y);}public void rotate(float d){g.rotate(Math.toRadians(d));}public void scale(float x,float y){g.scale(x,y);}
+ public void clipRect(float left,float top,float right,float bottom){g.clip(new Rectangle2D.Float(left,top,right-left,bottom-top));}
  public void rect(float x,float y,float w,float h,float r,int v){g.setColor(col(v));g.fill(new RoundRectangle2D.Float(x,y,w,h,r*2,r*2));}
  public void ellipse(float x,float y,float w,float h,int v){g.setColor(col(v));g.fill(new Ellipse2D.Float(x,y,w,h));}
  public void ovalGradient(float x,float y,float w,float h,int a,int b){if(w<=0||h<=0)return;save();translate(x+w/2,y+h/2);scale(w/2,h/2);g.setPaint(new RadialGradientPaint(-.2f,-.28f,1.35f,new float[]{0,1},new Color[]{col(a),col(b)}));g.fill(new Ellipse2D.Float(-1,-1,2,2));restore();}

@@ -8,6 +8,7 @@ public final class AndroidSceneSurface implements ScenePainter.Surface {
  public AndroidSceneSurface(Canvas canvas){c=canvas;}
  private void color(int v){p.setShader(null);p.setColor(v);p.setStyle(Paint.Style.FILL);}
  public void save(){c.save();}public void restore(){c.restore();}public void translate(float x,float y){c.translate(x,y);}public void rotate(float d){c.rotate(d);}public void scale(float x,float y){c.scale(x,y);}
+ public void clipRect(float left,float top,float right,float bottom){c.clipRect(left,top,right,bottom);}
  public void rect(float x,float y,float w,float h,float r,int v){color(v);c.drawRoundRect(x,y,x+w,y+h,r,r,p);}
  public void ellipse(float x,float y,float w,float h,int v){color(v);c.drawOval(x,y,x+w,y+h,p);}
  public void ovalGradient(float x,float y,float w,float h,int a,int b){if(w<=0||h<=0)return;color(a);c.save();c.translate(x+w/2,y+h/2);c.scale(w/2,h/2);p.setShader(new RadialGradient(-.2f,-.28f,1.35f,a,b,Shader.TileMode.CLAMP));c.drawOval(-1,-1,1,1,p);c.restore();p.setShader(null);}

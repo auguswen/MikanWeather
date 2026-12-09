@@ -14,7 +14,8 @@ manifest=root/"AndroidManifest.xml"
 manifest_tree=ET.parse(manifest)
 application=manifest_tree.getroot().find("application")
 assert application is not None
-application.append(el("activity",name="tw.mikan.weather.upgrade.CatThemeActivity",exported="false"))
+for activity in ("CatThemeActivity","LiveSceneActivity"):
+ application.append(el("activity",name="tw.mikan.weather.upgrade."+activity,exported="false"))
 manifest_tree.write(manifest,encoding="utf-8",xml_declaration=True)
 alternate=Path(__file__).resolve().parents[1]/"upgrade/assets/cat-themes/alternate"
 if alternate.is_dir():

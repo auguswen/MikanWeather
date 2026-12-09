@@ -84,6 +84,12 @@ public final class SceneEngine {
             {Action.SLEEP,Action.LIE,Action.YAWN,Action.WAKE,Action.WALK}};
         return a[c.ordinal()][random.nextInt(a[c.ordinal()].length)];
     }
+    public void pet(ZonedDateTime now) {
+        current=cat(now);
+        action=Action.WAVE;
+        elapsed=0;
+        duration=1.4f;
+    }
     private static float wrap(float x){return x-(float)Math.floor(x);}
     /** Advance normalized animation state by elapsed seconds. Caller renders actual frames. */
     public Frame tick(ZonedDateTime now,Climate climate,float seconds){

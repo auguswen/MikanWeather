@@ -21,6 +21,7 @@ package tw.mikan.weather.upgrade;
 public final class ScenePainter {
  public interface Surface {
   void save(); void restore(); void translate(float x,float y); void rotate(float degrees); void scale(float x,float y);
+  void clipRect(float left,float top,float right,float bottom);
   void rect(float x,float y,float w,float h,float radius,int color);
   void ellipse(float x,float y,float w,float h,int color);
   void ovalGradient(float x,float y,float w,float h,int light,int dark);
@@ -286,13 +287,35 @@ public final class ScenePainter {
   }
  }
 
- static void drawDigits(Surface g,FlipClock.Digit[] ds,float x,float y,float w,float h,float size){
-  for(FlipClock.Digit d:ds){if(!Character.isDigit(d.newValue)){g.text(String.valueOf(d.newValue),x+w*.3f,y+h*.72f,size,0xffffffff);x+=w*.48f;continue;}
-   g.rect(x,y,w-4,h,7,0x905a7187);g.rect(x+2,y+2,w-8,h*.46f,5,0x3dffffff);g.rect(x+2,y+h*.5f,w-8,h*.47f,5,0x50324359);
-   g.text(String.valueOf(d.newValue),x+w*.2f,y+h*.73f,size,0xffffffff);
-   if(d.phase<1){float squeeze=(float)Math.abs(Math.cos(Math.PI*d.phase));g.save();g.translate(x,y+h*.5f);g.scale(1,Math.max(.035f,squeeze));g.rect(0,-h*.5f,w-4,h,6,0xff7790a7);g.text(String.valueOf(d.phase<.5?d.oldValue:d.newValue),w*.2f,h*.23f,size,0xffffffff);g.restore();}
-   g.line(x+1,y+h*.5f,x+w-5,y+h*.5f,1.5f,0xa0223447);x+=w;
+ static void drawDigits(Surface g,FlipClock.Digit[] digits,float x,float y,float w,float h,float size){
+  for(FlipClock.Digit d:digits){
+   if(!Character.isDigit(d.newValue)){
+    g.text(String.valueOf(d.newValue),x+w*.3f,y+h*.72f,size,0xffffffff);
+    x+=w*.48f;
+    continue;
+   }
+   float half=h*.5f;
+   digitHalf(g,d.newValue,x,y,w,h,size,true);
+   digitHalf(g,d.phase<1?d.oldValue:d.newValue,x,y,w,h,size,false);
+   if(d.phase<1){
+    boolean top=d.phase<.5f;
+    float squeeze=(float)Math.abs(Math.cos(Math.PI*d.phase));
+    g.save();g.translate(x,y+half);g.scale(1,Math.max(.025f,squeeze));g.translate(-x,-y-half);
+    digitHalf(g,top?d.oldValue:d.newValue,x,y,w,h,size,top);
+    g.restore();
+   }
+   g.line(x+1,y+half,x+w-5,y+half,1.5f,0xa0223447);
+   x+=w;
   }
+ }
+
+ private static void digitHalf(Surface g,char value,float x,float y,float w,float h,float size,boolean top){
+  float half=h*.5f;
+  g.save();
+  g.clipRect(x,y+(top?0:half),x+w-4,y+(top?half:h));
+  g.rect(x,y,w-4,h,7,top?0xff526c84:0xff354b62);
+  g.text(String.valueOf(value),x+w*.2f,y+h*.73f,size,0xffffffff);
+  g.restore();
  }
 
  static void limb(Surface g,float x,float y,float length,float hip,float knee,int coat,int paw){

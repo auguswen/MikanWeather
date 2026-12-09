@@ -47,7 +47,7 @@ def layout(root):
         readable(node,size)
         setattrs(node,paddingTop="0dp",paddingBottom="0dp",gravity="end",maxLines="2")
     # The existing clock continues using the launcher's time and date updates.
-    setattrs(clocks[0],background="@drawable/clock_glass",paddingLeft="3dp",paddingRight="3dp")
+    setattrs(clocks[0],id="@+id/live_scene_clock",background="@drawable/clock_glass",paddingLeft="3dp",paddingRight="3dp")
     setattrs(clocks[1],gravity="center",layout_width="match_parent")
     frame=root.find("./FrameLayout")
     flipper=frame.find(".//ViewFlipper")

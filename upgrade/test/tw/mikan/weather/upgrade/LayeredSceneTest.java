@@ -17,6 +17,7 @@ public final class LayeredSceneTest {
   private void n(){ops++;}
   public void save(){n();} public void restore(){n();} public void translate(float x,float y){n();}
   public void rotate(float d){n();} public void scale(float x,float y){n();}
+  public void clipRect(float left,float top,float right,float bottom){n();}
   public void rect(float x,float y,float w,float h,float r,int c){n();if(w>=1000&&x<=0)fullRects++;}
   public void ellipse(float x,float y,float w,float h,int c){n();}
   public void ovalGradient(float x,float y,float w,float h,int a,int b){n();}
@@ -35,6 +36,7 @@ public final class LayeredSceneTest {
   public void translate(float x,float y){g.translate(x,y);}
   public void rotate(float d){g.rotate(Math.toRadians(d));}
   public void scale(float x,float y){g.scale(x,y);}
+  public void clipRect(float left,float top,float right,float bottom){g.clip(new Rectangle2D.Float(left,top,right-left,bottom-top));}
   public void rect(float x,float y,float w,float h,float r,int v){g.setColor(c(v));g.fill(new RoundRectangle2D.Float(x,y,w,h,r*2,r*2));}
   public void ellipse(float x,float y,float w,float h,int v){g.setColor(c(v));g.fill(new Ellipse2D.Float(x,y,w,h));}
   public void ovalGradient(float x,float y,float w,float h,int a,int b){if(w<=0||h<=0)return;save();translate(x+w/2,y+h/2);scale(w/2,h/2);g.setPaint(new RadialGradientPaint(new Point2D.Float(-.2f,-.28f),1.35f,new float[]{0,1},new Color[]{c(a),c(b)}));g.fill(new Ellipse2D.Float(-1,-1,2,2));restore();}

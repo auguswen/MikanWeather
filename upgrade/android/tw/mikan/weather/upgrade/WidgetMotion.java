@@ -35,6 +35,10 @@ public final class WidgetMotion {
    ZonedDateTime now=ZonedDateTime.now();int code=json==null?-1:json.optInt("code",-1);
    float wind=json==null?Float.NaN:(float)(json.optDouble("wind",Double.NaN)/3.6);
    SceneEngine.Climate w=new SceneEngine.Climate(code,wind,json==null?Float.NaN:(float)json.optDouble("temp",Double.NaN));
+   Intent live=new Intent(c,LiveSceneActivity.class).putExtra("code",code)
+       .putExtra("wind",wind).putExtra("temp",w.temperature);
+   root.setOnClickPendingIntent(required(c,"id","live_scene_clock"),PendingIntent.getActivity(c,38,
+       live,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT));
    SceneEngine.Cat cat=SceneEngine.cat(now);SceneEngine.Light light=SceneEngine.light(now);
    SceneEngine.Action action=CatBehavior.select(cat,now,w,pet);
    boolean night=light==SceneEngine.Light.NIGHT||light==SceneEngine.Light.DEEP_NIGHT;

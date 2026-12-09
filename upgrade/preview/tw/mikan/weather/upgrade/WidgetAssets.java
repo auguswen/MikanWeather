@@ -210,6 +210,18 @@ public final class WidgetAssets {
     baked++;
    }
   }
+  int terms=0;
+  for(int term=0;term<24;term++){
+   File src=new File(aiDir,"term_"+term+".png");
+   if(!src.isFile())continue;
+   BufferedImage img=ImageIO.read(src);
+   if(img==null)throw new IllegalStateException("Unreadable solar-term art: "+src);
+   for(SceneEngine.Light light:SceneEngine.Light.values()){
+    save(grade(img,light),out,"bt_"+term+"_"+light.ordinal());
+    terms++;
+   }
+  }
+  System.out.println("AI solar-term backgrounds baked: "+terms+" of 120");
   System.out.println("AI scene backgrounds baked: "+baked+" from "+aiDir);
  }
  static int clamp(int v){return v<0?0:v>255?255:v;}
@@ -217,7 +229,9 @@ public final class WidgetAssets {
   int w=1000,h=500;BufferedImage b=newImage(w,h);Graphics2D g=b.createGraphics();
   g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BILINEAR);
   g.setRenderingHint(RenderingHints.KEY_RENDERING,RenderingHints.VALUE_RENDER_QUALITY);
-  g.drawImage(src,0,0,w,h,null);g.dispose();
+  double scale=Math.max(w/(double)src.getWidth(),h/(double)src.getHeight());
+  int sw=(int)Math.ceil(src.getWidth()*scale),sh=(int)Math.ceil(src.getHeight()*scale);
+  g.drawImage(src,(w-sw)/2,(h-sh)/2,sw,sh,null);g.dispose();
   float[][] gains={{.89f,.78f,.74f},{1,1,1},{.82f,.62f,.58f},{.52f,.56f,.82f},{.36f,.42f,.66f}};
   float[] gain=gains[light.ordinal()];
   for(int y=0;y<h;y++){

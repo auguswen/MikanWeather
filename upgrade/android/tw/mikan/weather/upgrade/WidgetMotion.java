@@ -1,12 +1,10 @@
 package tw.mikan.weather.upgrade;
 import android.content.Context;
-import android.content.res.Resources;
 import android.os.PowerManager;
 import android.util.Log;
 import android.widget.RemoteViews;
 import org.json.JSONObject;
 import java.time.ZonedDateTime;
-import java.util.concurrent.ThreadLocalRandom;
 /** Called once for each original widget update. Launcher plays resource frames locally. */
 public final class WidgetMotion {
  private static int id(Context c,String type,String name){
@@ -29,8 +27,7 @@ public final class WidgetMotion {
    float wind=json==null?Float.NaN:(float)(json.optDouble("wind",Double.NaN)/3.6);
    SceneEngine.Climate w=new SceneEngine.Climate(code,wind,json==null?Float.NaN:(float)json.optDouble("temp",Double.NaN));
    SceneEngine.Cat cat=SceneEngine.cat(now);SceneEngine.Light light=SceneEngine.light(now);
-   SceneEngine.Action[] actions={SceneEngine.Action.IDLE,SceneEngine.Action.WALK,SceneEngine.Action.RUN,SceneEngine.Action.JUMP,SceneEngine.Action.STRETCH,SceneEngine.Action.WASH,SceneEngine.Action.WAVE,SceneEngine.Action.YAWN,SceneEngine.Action.GROOM,SceneEngine.Action.KNEAD,SceneEngine.Action.ROLL,SceneEngine.Action.SIT,SceneEngine.Action.STAND,SceneEngine.Action.TURN,SceneEngine.Action.LOOK_UP,SceneEngine.Action.LIE,SceneEngine.Action.WAKE};
-   SceneEngine.Action action=pet?SceneEngine.Action.WAVE:w.precipitation()?SceneEngine.Action.SHELTER:light==SceneEngine.Light.DEEP_NIGHT?SceneEngine.Action.SLEEP:actions[ThreadLocalRandom.current().nextInt(actions.length)];
+   SceneEngine.Action action=CatBehavior.select(cat,now,w,pet);
    boolean night=light==SceneEngine.Light.NIGHT||light==SceneEngine.Light.DEEP_NIGHT;
    String weather=w.weather==SceneEngine.Weather.CLEAR&&night?"night":String.valueOf(w.weather.ordinal());
    String climate=w.cold()?"cold":w.hot()?"heat":w.windy()?"wind":null;

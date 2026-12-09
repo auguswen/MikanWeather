@@ -46,6 +46,10 @@ java -cp "$tmp/desktop-classes" tw.mikan.weather.upgrade.SceneEngineTest | tee o
 java -cp "$tmp/desktop-classes" tw.mikan.weather.upgrade.AnimationTest | tee -a out/scene-tests.txt
 java -cp "$tmp/desktop-classes" tw.mikan.weather.upgrade.LayeredSceneTest | tee -a out/scene-tests.txt
 MIKAN_AI_DIR="${MIKAN_AI_DIR:-$PWD/upgrade/assets/ai}" java -Djava.awt.headless=true -cp "$tmp/desktop-classes" tw.mikan.weather.upgrade.WidgetAssets "$tmp/recovered-preview/res/drawable-nodpi"
+# Art production is external to APK compilation; never invoke a GPU generator here.
+if [[ "${MIKAN_REQUIRE_FINAL_ART:-0}" == "1" ]]; then
+  python3 ci/install-final-art.py "${MIKAN_FINAL_ART_DIR:-$PWD/upgrade/assets/final-art}" "$tmp/recovered-preview/res/drawable-nodpi"
+fi
 # Emit the hashed asset manifest (drawables already generated above; no master images in CI).
 java -cp "$tmp/desktop-classes" tw.mikan.weather.upgrade.WidgetAssets - out/assets | tee -a out/scene-tests.txt
 # Android source is kept in Git; generate the exact existing resource name from recovered layout.

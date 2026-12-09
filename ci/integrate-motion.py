@@ -70,14 +70,27 @@ body=m.group()
 needle="invoke-virtual {v11, v13, v14}, Landroid/widget/RemoteViews;->setImageViewResource(II)V"
 assert body.count(needle)==1,"Original register layout changed; refuse unsafe patch"
 assert re.search(r"(?m)^\s*move-object/from16 v0, p0\s*$",body),"Context register not verified"
+assert re.search(r"(?m)^\s*move/from16 v1, p1\s*$",body),"Widget ID register not verified"
 assert ".locals 16" in body and "if-eqz p2" in body,"Pet flag register not verified"
 assert "v15" not in body.split(needle,1)[0],"Motion register already in use"
-hook="\n    move/from16 v15, p2\n    invoke-static {v0, v11, v5, v15}, Ltw/mikan/weather/upgrade/WidgetMotion;->apply(Landroid/content/Context;Landroid/widget/RemoteViews;Lorg/json/JSONObject;Z)V"
+hook="\n    move/from16 v15, p2\n    invoke-static {v0, v11, v5, v15, v1}, Ltw/mikan/weather/upgrade/WidgetMotion;->apply(Landroid/content/Context;Landroid/widget/RemoteViews;Lorg/json/JSONObject;ZI)V"
 constructor="invoke-direct {v11, v12, v13}, Landroid/widget/RemoteViews;-><init>(Ljava/lang/String;I)V"
 assert body.count(constructor)==1,"Original widget layout register not verified"
 select="invoke-static {v0, v13}, Ltw/mikan/weather/upgrade/WidgetMotion;->layout(Landroid/content/Context;I)I"
 updated=body.replace(constructor,select+"\n    move-result v13\n    "+constructor)
-path.write_text(s[:m.start()]+updated.replace(needle,needle+hook)+s[m.end():])
+assert ".super Landroid/appwidget/AppWidgetProvider;" in s
+assert " onAppWidgetOptionsChanged(" not in s,"Unexpected original resize override"
+resize="""
+.method public onAppWidgetOptionsChanged(Landroid/content/Context;Landroid/appwidget/AppWidgetManager;ILandroid/os/Bundle;)V
+    .locals 2
+    const/4 v0, 0x0
+    invoke-static {p1, p3, v0}, Ltw/mikan/weather/CatWidget;->views(Landroid/content/Context;IZ)Landroid/widget/RemoteViews;
+    move-result-object v1
+    invoke-virtual {p2, p3, v1}, Landroid/appwidget/AppWidgetManager;->updateAppWidget(ILandroid/widget/RemoteViews;)V
+    return-void
+.end method
+"""
+path.write_text(s[:m.start()]+updated.replace(needle,needle+hook)+s[m.end():]+resize)
 print("Original weather widget hook inserted; cat ID:",cat_name)
 # Write discovered resource name for Java build instead of assuming an R.id name.
 Path(sys.argv[2]).write_text(cat_name)

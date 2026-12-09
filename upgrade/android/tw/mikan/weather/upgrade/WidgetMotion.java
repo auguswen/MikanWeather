@@ -1,11 +1,13 @@
 package tw.mikan.weather.upgrade;
 
 import android.app.PendingIntent;
+import android.appwidget.AppWidgetManager;
 import android.content.Context;
 import android.content.Intent;
 import android.os.PowerManager;
 import android.os.Build;
 import android.util.Log;
+import android.util.TypedValue;
 import android.view.View;
 import android.widget.RemoteViews;
 import java.time.ZonedDateTime;
@@ -107,9 +109,22 @@ public final class WidgetMotion {
         root.setDisplayedChild(target,0);
     }
 
-    public static void apply(Context context, RemoteViews root, JSONObject json, boolean pet) {
+    private static void sizeLabels(Context context,RemoteViews root,int widgetId) {
+        int width=AppWidgetManager.getInstance(context).getAppWidgetOptions(widgetId)
+            .getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,210);
+        float scale=Math.max(.83f,Math.min(1.2f,width/210f));
+        String[] views={"live_scene_clock","widget_previous_time","widget_live_date",
+            "widget_previous_date","temperature","condition","city","range","season"};
+        int[] sizes={20,20,9,9,19,9,9,8,9};
+        for(int i=0;i<views.length;i++){
+            root.setTextViewTextSize(required(context,"id",views[i]),TypedValue.COMPLEX_UNIT_SP,sizes[i]*scale);
+        }
+    }
+
+    public static void apply(Context context, RemoteViews root, JSONObject json, boolean pet, int widgetId) {
         try {
             ZonedDateTime now = ZonedDateTime.now();
+            sizeLabels(context,root,widgetId);
             int code = json == null ? -1 : json.optInt("code", -1);
             float wind = json == null ? Float.NaN : (float)(json.optDouble("wind", Double.NaN) / 3.6);
             SceneEngine.Climate climate = new SceneEngine.Climate(code, wind,

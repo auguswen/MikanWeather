@@ -47,8 +47,8 @@ def layout(root):
         readable(node,size)
         setattrs(node,paddingTop="0dp",paddingBottom="0dp",gravity="end",maxLines="2")
     # The existing clock continues using the launcher's time and date updates.
-    setattrs(clocks[0],id="@+id/live_scene_clock",background="@drawable/clock_glass",paddingLeft="3dp",paddingRight="3dp")
-    setattrs(clocks[1],gravity="center",layout_width="match_parent")
+    setattrs(clocks[0],id="@+id/live_scene_clock",layout_width="match_parent",gravity="center",maxLines="1",background="@drawable/clock_glass",paddingLeft="3dp",paddingRight="3dp")
+    setattrs(clocks[1],id="@+id/widget_live_date",gravity="center",layout_width="match_parent",maxLines="1",ellipsize="end")
     # The first child is the live system clock. The second is only shown during a boundary flip.
     for index,clock in enumerate(clocks):
         kind=("time","date")[index]

@@ -44,15 +44,18 @@ flipper=frame.find(".//ViewFlipper");assert flipper is not None
 cat_id=flipper.get(a("id"))
 assert cat_id and cat_id.startswith("@")
 cat_name=cat_id.split("/")[-1]
-flipper.set(a("flipInterval"),"125")
+flipper.set(a("flipInterval"),"250")
 # Keep the original backdrop ID and put the new effects above it but below the information row.
 backdrop=next(child for child in frame if child.get(a("id"))=="@id/backdrop")
 above_backdrop=list(frame).index(backdrop)+1
-for index,name in enumerate(("weather_motion","climate_motion","season_motion"),above_backdrop):
- v=el("ViewFlipper",id="@+id/"+name,layout_width="match_parent",layout_height="match_parent",autoStart="true",flipInterval="125",importantForAccessibility="no")
+for index,name in enumerate(("far_scene_motion","weather_motion","climate_motion","season_motion","near_scene_motion"),above_backdrop):
+ v=el("ViewFlipper",id="@+id/"+name,layout_width="match_parent",layout_height="match_parent",autoStart="true",flipInterval="250",importantForAccessibility="no")
  frame.insert(index,v)
 t.write(layout,encoding="utf-8",xml_declaration=True)
 ET.ElementTree(el("ImageView",id="@+id/motion_image",layout_width="match_parent",layout_height="match_parent",scaleType="fitCenter",importantForAccessibility="no")).write(res/"layout/motion_frame.xml",encoding="utf-8",xml_declaration=True)
+ET.ElementTree(el("ImageView",id="@id/motion_image",layout_width="match_parent",
+ layout_height="match_parent",scaleType="centerCrop",importantForAccessibility="no")).write(
+ res/"layout/parallax_photo.xml",encoding="utf-8",xml_declaration=True)
 path=root/"smali/tw/mikan/weather/CatWidget.smali"
 s=path.read_text();m=re.search(r"(?ms)^\.method [^\n]*\bviews\(Landroid/content/Context;IZ\)Landroid/widget/RemoteViews;.*?^\.end method",s)
 assert m,"Expected original CatWidget.views"

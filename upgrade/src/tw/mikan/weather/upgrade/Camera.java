@@ -43,6 +43,10 @@ public final class Camera {
         return new Camera(x, y);
     }
 
+    static Camera loop(double phase) {
+        return new Camera((float)(.28*Math.sin(TAU*phase)), (float)(.1*Math.cos(TAU*phase)));
+    }
+
     /** Horizontal pixel offset for a layer, scaled by {@code span} pixels at parallax 1. */
     public float offsetX(DepthLayer layer, float span) {
         return x * layer.parallax * span;

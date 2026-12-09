@@ -56,7 +56,9 @@ p=pathlib.Path(sys.argv[1])
 s=p.read_text()
 name=pathlib.Path(sys.argv[2]).read_text().strip()
 assert name.isidentifier()
-p.write_text(s.replace('required(c,"id","cat")','required(c,"id","'+name+'")'))
+marker='clip(context, root, "cat",'
+assert s.count(marker)==1, "Cat clip marker missing"
+p.write_text(s.replace(marker,'clip(context, root, "'+name+'",'))
 PYTHON
 jar="$sdk/platforms/android-35/android.jar"
 if [[ ! -f "$jar" ]]; then

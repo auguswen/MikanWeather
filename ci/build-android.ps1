@@ -183,8 +183,8 @@ $catName = (Get-Content $CatId -Raw).Trim()
 Need ($catName -match '^[A-Za-z_][A-Za-z0-9_]*$') "unexpected cat resource id: $catName"
 $wm = Join-Path $androidSrcDir "tw\mikan\weather\upgrade\WidgetMotion.java"
 $txt = [IO.File]::ReadAllText($wm)
-Need ($txt.Contains('required(c,"id","cat")')) "WidgetMotion hook marker not found"
-$txt = $txt.Replace('required(c,"id","cat")', ('required(c,"id","' + $catName + '")'))
+Need ($txt.Contains('clip(context, root, "cat",')) "WidgetMotion hook marker not found"
+$txt = $txt.Replace('clip(context, root, "cat",', ('clip(context, root, "' + $catName + '",'))
 [IO.File]::WriteAllText($wm, $txt, (New-Object System.Text.UTF8Encoding($false)))
 
 $androidClasses = Join-Path $Work "android-classes"

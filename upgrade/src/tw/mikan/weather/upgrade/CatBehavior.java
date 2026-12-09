@@ -21,10 +21,16 @@ public final class CatBehavior {
     public static Action select(SceneEngine.Cat cat, ZonedDateTime time,
                                 SceneEngine.Climate climate, boolean touched) {
         if (touched) return Action.WAVE;
-        if (climate.precipitation()) return Action.SHELTER;
+        if (climate.weather == SceneEngine.Weather.THUNDER || climate.weather == SceneEngine.Weather.HEAVY_RAIN) return Action.SHELTER;
+        long slot = Math.floorDiv(time.toEpochSecond(), 600);
+        int variation = (int)Math.floorMod(slot + cat.ordinal(), 4L);
+        if (climate.weather == SceneEngine.Weather.SNOW) {
+            Action[] snow = {Action.WALK, Action.JUMP, Action.LOOK_UP, Action.SHELTER};
+            return snow[variation];
+        }
+        if (climate.precipitation()) return variation == 0 ? Action.LOOK_UP : Action.SHELTER;
         if (SceneEngine.light(time) == SceneEngine.Light.DEEP_NIGHT) return Action.SLEEP;
         if (climate.hot()) return Action.LIE;
-        long slot = Math.floorDiv(time.toEpochSecond(), 600);
         Action[] routine = ROUTINES[cat.ordinal()];
         return routine[(int)Math.floorMod(slot, (long)routine.length)];
     }

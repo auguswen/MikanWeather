@@ -19,7 +19,7 @@ flipper.set(a("flipInterval"),"125")
 bg=el("ImageView",id="@+id/scene_bg",layout_width="match_parent",layout_height="match_parent",scaleType="centerCrop",importantForAccessibility="no")
 frame.insert(0,bg)
 # The existing cat resource ID is the one used by original click PendingIntent.
-for index,name in enumerate(("weather_motion","season_motion"),1):
+for index,name in enumerate(("weather_motion","climate_motion","season_motion"),1):
  v=el("ViewFlipper",id="@+id/"+name,layout_width="match_parent",layout_height="match_parent",autoStart="true",flipInterval="125",importantForAccessibility="no")
  frame.insert(index,v)
 t.write(layout,encoding="utf-8",xml_declaration=True)

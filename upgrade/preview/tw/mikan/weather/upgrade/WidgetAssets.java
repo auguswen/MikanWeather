@@ -44,21 +44,24 @@ public final class WidgetAssets {
   g.dispose();
   try{save(b,out,"mc_"+cat.ordinal()+"_"+action.ordinal()+"_"+i);}catch(Exception e){throw new IllegalStateException(e);}
  }
- static void weatherFrame(File out,int w,int code,int i){
-  BufferedImage b=newImage(320,160);
-  Graphics2D g=b.createGraphics();Preview p=new Preview(g);
-  SceneEngine.Climate c=new SceneEngine.Climate(code,3,Float.NaN);
-  for(WeatherLayer.Particle a:WeatherLayer.sample(c,SceneEngine.Season.SUMMER,SceneEngine.Light.DAY,i*.125)){
-   float x=a.x*320,y=a.y*160;
-   switch(a.kind){
-    case RAIN:p.line(x,y,x-3,y+a.length*160,1,ScenePainter.opacity(0xd5e7ff,a.opacity));break;
-    case SNOW:p.ellipse(x,y,2.5f,2.5f,ScenePainter.opacity(0xffffff,a.opacity));break;
-    case CLOUD:case FOG:p.ovalGradient(x-65,y-12,130,24,ScenePainter.opacity(0xffffff,a.opacity),0x00ffffff);break;
-    default:break;
-   }
+ static void weatherFrame(File out,String name,SceneEngine.Climate climate,SceneEngine.Light light,int i)throws Exception{
+  BufferedImage image=newImage(320,160);
+  Graphics2D g=image.createGraphics();
+  Preview painter=new Preview(g);
+  g.scale(320.0/1000,160.0/360);
+  double seconds=i*.125;
+  Camera camera=Camera.drift(seconds);
+  SeasonScene season=SeasonScene.of(SceneEngine.Season.SUMMER);
+  Lighting lighting=Lighting.of(light);
+  WeatherLayer.Partition particles=WeatherLayer.sampleLayered(climate,season.season,light,seconds);
+  ScenePainter.drawParticles(painter,camera,particles.back,climate,season,lighting,seconds,DepthLayer.FX);
+  ScenePainter.drawParticles(painter,camera,particles.front,climate,season,lighting,seconds,DepthLayer.FX);
+  // Keep the flash soft and limited to a single peak per two-second loop.
+  if(climate.weather==SceneEngine.Weather.THUNDER && i>=5 && i<=7){
+   painter.rect(0,0,1000,360,0,ScenePainter.opacity(0xe1ebff,i==6?.13f:.04f));
   }
   g.dispose();
-  try{save(b,out,"mw_"+w+"_"+i);}catch(Exception e){throw new IllegalStateException(e);}
+  save(image,out,name+i);
  }
  static void termFrame(File out,int s,int i){
   BufferedImage b=newImage(320,160);
@@ -178,8 +181,8 @@ public final class WidgetAssets {
   sb.append("  \"categories\": {\n");
   sb.append("    \"catFrames\": {\"prefix\":\"mc_\",\"cats\":7,\"actions\":").append(SceneEngine.Action.values().length)
     .append(",\"frames\":").append(FRAMES).append(",\"count\":").append(7*SceneEngine.Action.values().length*FRAMES).append("},\n");
-  sb.append("    \"weatherFrames\": {\"prefix\":\"mw_\",\"categories\":10,\"frames\":").append(FRAMES)
-    .append(",\"count\":").append(10*FRAMES).append("},\n");
+  sb.append("    \"weatherFrames\": {\"prefix\":\"mw_\",\"categories\":14,\"frames\":").append(FRAMES)
+    .append(",\"count\":").append(14*FRAMES).append("},\n");
   sb.append("    \"solarTermFrames\": {\"prefix\":\"ms_\",\"terms\":24,\"frames\":").append(FRAMES)
     .append(",\"count\":").append(24*FRAMES).append("},\n");
   sb.append("    \"flipDigits\": {\"prefix\":\"digit_\",\"count\":10},\n");
@@ -205,8 +208,16 @@ public final class WidgetAssets {
    File out=new File(args[0]);if(!out.mkdirs()&&!out.isDirectory())throw new IllegalStateException("asset directory");
    for(SceneEngine.Cat cat:SceneEngine.Cat.values())for(SceneEngine.Action action:SceneEngine.Action.values())
     for(int i=0;i<FRAMES;i++)catFrame(out,cat,action,i);
-   int[] codes={0,2,3,51,61,65,95,45,71,-1};
-   for(int w=0;w<codes.length;w++)for(int i=0;i<FRAMES;i++)weatherFrame(out,w,codes[w],i);
+   for(SceneEngine.Weather weather:SceneEngine.Weather.values()){
+    SceneEngine.Climate climate=new SceneEngine.Climate(codeFor(weather),Float.NaN,Float.NaN);
+    for(int i=0;i<FRAMES;i++)weatherFrame(out,"mw_"+weather.ordinal()+"_",climate,SceneEngine.Light.DAY,i);
+   }
+   for(int i=0;i<FRAMES;i++){
+    weatherFrame(out,"mw_night_",new SceneEngine.Climate(0,Float.NaN,Float.NaN),SceneEngine.Light.NIGHT,i);
+    weatherFrame(out,"mw_wind_",new SceneEngine.Climate(-1,14,Float.NaN),SceneEngine.Light.DAY,i);
+    weatherFrame(out,"mw_cold_",new SceneEngine.Climate(-1,Float.NaN,7),SceneEngine.Light.DAY,i);
+    weatherFrame(out,"mw_heat_",new SceneEngine.Climate(-1,Float.NaN,34),SceneEngine.Light.DAY,i);
+   }
    for(int s=0;s<24;s++)for(int i=0;i<FRAMES;i++)termFrame(out,s,i);
    for(int d=0;d<10;d++)digit(out,d);
    for(int d=0;d<7;d++)weekday(out,d);

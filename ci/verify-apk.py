@@ -15,7 +15,7 @@ with zipfile.ZipFile(apk) as z:
     for req in ("classes.dex", "classes2.dex"):
         assert req in names, "missing " + req
     assert b"WidgetMotion" in z.read("classes2.dex"), "motion classes missing from classes2.dex"
-    for prefix, want in (("mc_", 7 * 19 * 16), ("mw_", 10 * 16), ("ms_", 24 * 16)):
+    for prefix, want in (("mc_", 7 * 19 * 16), ("mw_", 14 * 16), ("ms_", 24 * 16)):
         got = sum(1 for n in names if n.rsplit("/", 1)[-1].startswith(prefix))
         assert got == want, "%s frame count %d != %d" % (prefix, got, want)
     bg = [n.rsplit("/", 1)[-1] for n in names if n.rsplit("/", 1)[-1].startswith("bg_")]

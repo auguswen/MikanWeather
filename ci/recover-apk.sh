@@ -107,16 +107,6 @@ unset SIGNING_PASSWORD KEY_PASSWORD
 "$bt/apksigner" verify --verbose --print-certs out/MikanWeather-motion-test.apk | tee out/signature.txt
 "$bt/zipalign" -c -v 4 out/MikanWeather-motion-test.apk > out/zipalign.txt
 "$bt/aapt" dump badging out/MikanWeather-motion-test.apk > out/apk-info.txt
-python3 - <<'PY'
-import zipfile
-with zipfile.ZipFile('out/MikanWeather-motion-test.apk') as z:
-    assert z.testzip() is None
-    assert {'classes.dex','classes2.dex'} <= set(z.namelist())
-    assert b'WidgetMotion' in z.read('classes2.dex')
-    names=z.namelist()
-    for prefix,count in [('mc_',7*19*16),('mw_',10*16),('ms_',24*16)]:
-        actual=sum(n.rsplit('/',1)[-1].startswith(prefix) for n in names)
-        assert actual==count,(prefix,actual,count)
-print('Motion classes and generated frame counts verified; launcher playback NOT yet verified.')
-PY
+python3 ci/verify-apk.py out/MikanWeather-motion-test.apk | tee out/structural-check.txt
+git rev-parse HEAD > out/source-commit.txt
 shasum -a 256 out/MikanWeather-motion-test.apk > out/output-sha256.txt

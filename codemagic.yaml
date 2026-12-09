@@ -10,6 +10,9 @@ workflows:
         - pattern: 'fix/compact-transparent-widget'
           include: true
           source: true
+        - pattern: 'improvement/art-scene-20261209'
+          include: true
+          source: true
       cancel_previous_builds: true
     scripts:
       - name: Recover original and build motion APK

@@ -186,7 +186,13 @@ public final class WidgetMotion {
                 root.setImageViewResource(overlay,next);
                 root.setInt(overlay,"setImageAlpha",Math.round(255*change.mix));
             }
-            backdrop(context, root, id(context,"drawable","bg_"+base+"_"+light.ordinal()), saver);
+            int termArt=manual<0?id(context,"drawable","bt_"+SceneEngine.termIndex(now)+"_"+light.ordinal()):0;
+            if(termArt!=0){
+                root.setViewVisibility(overlay,View.GONE);
+                backdrop(context,root,termArt,saver);
+            }else{
+                backdrop(context, root, id(context,"drawable","bg_"+base+"_"+light.ordinal()), saver);
+            }
             clip(context, root, "mid_scene_motion", "pm_" + season + "_", saver?0:BASE_FRAMES, 8, 250);
             clip(context, root, "near_scene_motion", "pf_" + season + "_", saver?0:BASE_FRAMES, 8, 250);
         } catch (RuntimeException error) {

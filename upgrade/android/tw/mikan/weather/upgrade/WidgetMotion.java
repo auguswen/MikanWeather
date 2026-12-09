@@ -1,5 +1,7 @@
 package tw.mikan.weather.upgrade;
+import android.app.PendingIntent;
 import android.content.Context;
+import android.content.Intent;
 import android.os.PowerManager;
 import android.util.Log;
 import android.widget.RemoteViews;
@@ -21,6 +23,13 @@ public final class WidgetMotion {
   for(int r:ids){RemoteViews frame=new RemoteViews(c.getPackageName(),layout);frame.setImageViewResource(image,r);root.addView(target,frame);}
   root.setDisplayedChild(target,0);
  }
+ static boolean hasAlternate(Context context) {
+  return id(context,"drawable","ac_6_0_15")!=0;
+ }
+ static boolean alternateSelected(Context context) {
+  return hasAlternate(context)&&context.getSharedPreferences("mikan",Context.MODE_PRIVATE)
+      .getBoolean("alternate_cats",false);
+ }
  public static void apply(Context c,RemoteViews root,JSONObject json,boolean pet){
   try{
    ZonedDateTime now=ZonedDateTime.now();int code=json==null?-1:json.optInt("code",-1);
@@ -33,7 +42,11 @@ public final class WidgetMotion {
    String climate=w.cold()?"cold":w.hot()?"heat":w.windy()?"wind":null;
    PowerManager power=(PowerManager)c.getSystemService(Context.POWER_SERVICE);
    int count=power!=null&&power.isPowerSaveMode()?1:16;
-   add(c,root,required(c,"id","cat"),"mc_"+cat.ordinal()+"_"+action.ordinal()+"_",count);
+   String catPrefix=(alternateSelected(c)?"ac_":"mc_")+cat.ordinal()+"_";
+   if(id(c,"drawable",catPrefix+action.ordinal()+"_15")==0)action=SceneEngine.Action.IDLE;
+   add(c,root,required(c,"id","cat"),catPrefix+action.ordinal()+"_",count);
+   root.setOnClickPendingIntent(required(c,"id","season"),PendingIntent.getActivity(c,37,
+       new Intent(c,CatThemeActivity.class),PendingIntent.FLAG_IMMUTABLE));
    add(c,root,required(c,"id","weather_motion"),"mw_"+weather+"_",count);
    int climateView=required(c,"id","climate_motion");
    if(climate==null)root.removeAllViews(climateView);

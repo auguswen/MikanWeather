@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Strict patch for verified CatWidget.views() and its resource layout."""
-import sys,re
+import re
+import shutil
+import sys
 from pathlib import Path
 import xml.etree.ElementTree as ET
 NS="http://schemas.android.com/apk/res/android"
@@ -8,6 +10,33 @@ ET.register_namespace("android",NS)
 def a(n):return "{"+NS+"}"+n
 def el(tag,**kw):return ET.Element(tag,{a(k):str(v) for k,v in kw.items()})
 root=Path(sys.argv[1]);res=root/"res"
+manifest=root/"AndroidManifest.xml"
+manifest_tree=ET.parse(manifest)
+application=manifest_tree.getroot().find("application")
+assert application is not None
+application.append(el("activity",name="tw.mikan.weather.upgrade.CatThemeActivity",exported="false"))
+manifest_tree.write(manifest,encoding="utf-8",xml_declaration=True)
+alternate=Path(__file__).resolve().parents[1]/"upgrade/assets/cat-themes/alternate"
+if alternate.is_dir():
+ files={p.name:p for p in alternate.glob("*.png")}
+ if files:
+  for name in files:
+   assert re.fullmatch(r"ac_[0-6]_(?:[0-9]|1[0-8])_(?:[0-9]|1[0-5])\.png",name),name
+  required_actions=(0,1,7,12,16) # IDLE, WALK, STRETCH, WAVE, SLEEP
+  clips={(int(name.split("_")[1]),int(name.split("_")[2])) for name in files}
+  clips.update((cat,action) for cat in range(7) for action in required_actions)
+  for cat,action in clips:
+   for frame in range(16):
+    name=f"ac_{cat}_{action}_{frame}.png"
+    assert name in files,f"Missing alternate cat frame: {name}"
+  for name,source in files.items():
+   with source.open("rb") as stream:
+    header=stream.read(29)
+   assert len(header)==29 and header[:8]==b"\x89PNG\r\n\x1a\n",name
+   assert header[12:16]==b"IHDR" and header[25] in (4,6),name
+   width,height=int.from_bytes(header[16:20],"big"),int.from_bytes(header[20:24],"big")
+   assert (width,height)==(192,144),f"{name}: expected 192x144"
+   shutil.copyfile(source,res/"drawable-nodpi"/name)
 layout=res/"layout/widget.xml";t=ET.parse(layout);frame=t.getroot().find("FrameLayout")
 assert frame is not None
 flipper=frame.find(".//ViewFlipper");assert flipper is not None

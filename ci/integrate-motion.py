@@ -40,7 +40,7 @@ if alternate.is_dir():
    shutil.copyfile(source,res/"drawable-nodpi"/name)
 layout=res/"layout/widget.xml";t=ET.parse(layout);frame=t.getroot().find("FrameLayout")
 assert frame is not None
-flipper=frame.find(".//ViewFlipper");assert flipper is not None
+flipper=next((view for view in frame.iter("ViewFlipper") if view.get(a("id"))=="@id/cat"),None);assert flipper is not None
 cat_id=flipper.get(a("id"))
 assert cat_id and cat_id.startswith("@")
 cat_name=cat_id.split("/")[-1]

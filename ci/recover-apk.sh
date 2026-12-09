@@ -55,7 +55,7 @@ import sys,pathlib
 p=pathlib.Path(sys.argv[1])
 s=p.read_text()
 name=pathlib.Path(sys.argv[2]).read_text().strip()
-assert name.isidentifier()
+assert name=="cat", f"Expected original cat target, found {name!r}"
 marker='clip(context, root, "cat",'
 assert s.count(marker)==1, "Cat clip marker missing"
 p.write_text(s.replace(marker,'clip(context, root, "'+name+'",'))

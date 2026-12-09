@@ -64,7 +64,7 @@ def layout(root):
         left.insert(index,flip)
         flip.extend([clock,previous])
     frame=root.find("./FrameLayout")
-    flipper=frame.find(".//ViewFlipper")
+    flipper=next((view for view in frame.iter("ViewFlipper") if view.get(a("id"))=="@id/cat"),None)
     assert flipper is not None
     setattrs(flipper,paddingTop="12dp",paddingRight="3dp",paddingBottom="2dp")
     season=frame.find("./LinearLayout/FrameLayout/TextView")

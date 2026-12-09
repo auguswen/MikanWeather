@@ -74,12 +74,19 @@ public final class WidgetMotion {
     }
 
     static boolean hasAlternate(Context context) {
-        return id(context, "drawable", "ac_6_0_15") != 0;
+        for(int cat=0;cat<7;cat++){
+            for(int action:new int[]{0,1,7,12,16}){
+                for(int frame=0;frame<16;frame++){
+                    if(id(context,"drawable","ac_"+cat+"_"+action+"_"+frame)==0)return false;
+                }
+            }
+        }
+        return true;
     }
 
     static boolean alternateSelected(Context context) {
         return hasAlternate(context) && context.getSharedPreferences("mikan", Context.MODE_PRIVATE)
-            .getBoolean("alternate_cats", false);
+            .getBoolean("alternate_cats", true);
     }
 
     private static boolean quiet(PowerManager power) {

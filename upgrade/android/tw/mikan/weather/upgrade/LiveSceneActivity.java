@@ -17,22 +17,24 @@ public final class LiveSceneActivity extends Activity {
         Intent input = getIntent();
         SceneEngine.Climate climate = new SceneEngine.Climate(input.getIntExtra("code", -1),
             input.getFloatExtra("wind", Float.NaN), input.getFloatExtra("temp", Float.NaN));
-        setContentView(new Scene(this, climate));
+        setContentView(new Scene(this, climate, input.getIntExtra("city",-1)));
     }
 
     private static final class Scene extends View {
         private final SceneEngine engine = new SceneEngine(SystemClock.elapsedRealtime());
         private final SceneEngine.Climate climate;
         private final PowerManager power;
+        private final int city;
         private long previous;
         private double seconds;
         private long gradeSecond=Long.MIN_VALUE;
         private Lighting lighting;
         private SeasonScene.TermOverlay term;
 
-        Scene(Context context, SceneEngine.Climate climate) {
+        Scene(Context context, SceneEngine.Climate climate, int city) {
             super(context);
             this.climate = climate;
+            this.city = city;
             power = context.getSystemService(PowerManager.class);
             setContentDescription("即時翻頁時鐘與天氣場景，點選可與貓咪互動");
             setOnClickListener(view -> {
@@ -54,7 +56,7 @@ public final class LiveSceneActivity extends Activity {
             long epochSecond=now.toEpochSecond();
             if(gradeSecond!=epochSecond){
                 gradeSecond=epochSecond;
-                lighting=Lighting.at(now.toLocalTime());
+                lighting=Sunlight.lightingAt(city,now);
                 term=SeasonScene.atmosphere(SceneEngine.solarLongitude(now));
             }
             long elapsed = SystemClock.elapsedRealtime();

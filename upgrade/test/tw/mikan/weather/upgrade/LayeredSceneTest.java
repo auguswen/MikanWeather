@@ -56,6 +56,15 @@ public final class LayeredSceneTest {
  static int distinctFill(BufferedImage b){HashSet<Integer> set=new HashSet<>();for(int y=0;y<b.getHeight();y+=2)for(int x=0;x<b.getWidth();x+=2)set.add(b.getRGB(x,y));return set.size();}
  static int opaque(BufferedImage b){int n=0,t=0;for(int y=0;y<b.getHeight();y+=3)for(int x=0;x<b.getWidth();x+=3){t++;if(((b.getRGB(x,y)>>>24)&255)>200)n++;}return 100*n/t;}
  public static void main(String[] args){
+  java.time.ZoneId tw=java.time.ZoneId.of("Asia/Taipei");
+  Sunlight summer=Sunlight.forCity(0,java.time.LocalDate.of(2026,6,21));
+  Sunlight winter=Sunlight.forCity(0,java.time.LocalDate.of(2026,12,21));
+  check(summer.sunrise.atZone(tw).getHour()==5 && winter.sunrise.atZone(tw).getHour()==6,
+      "Taipei sunrise moves with the season");
+  check(summer.sunset.atZone(tw).getHour()==18 && winter.sunset.atZone(tw).getHour()==17,
+      "Taipei sunset moves with the season");
+  check(!Sunlight.forCity(6,java.time.LocalDate.of(2026,6,21)).sunrise.equals(summer.sunrise),
+      "selected location changes sunrise");
   Lighting dawn=Lighting.at(java.time.LocalTime.of(5,0));
   check(dawn.skyTop!=Lighting.of(SceneEngine.Light.DAWN).skyTop
       && dawn.skyTop!=Lighting.of(SceneEngine.Light.DEEP_NIGHT).skyTop,"dawn blends both grades");

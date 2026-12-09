@@ -100,8 +100,9 @@ public final class WidgetMotion {
             float wind = json == null ? Float.NaN : (float)(json.optDouble("wind", Double.NaN) / 3.6);
             SceneEngine.Climate climate = new SceneEngine.Climate(code, wind,
                 json == null ? Float.NaN : (float)json.optDouble("temp", Double.NaN));
+            int city=context.getSharedPreferences("mikan",Context.MODE_PRIVATE).getInt("city",0);
             Intent live = new Intent(context, LiveSceneActivity.class).putExtra("code", code)
-                .putExtra("wind", wind).putExtra("temp", climate.temperature);
+                .putExtra("wind", wind).putExtra("temp", climate.temperature).putExtra("city",city);
             root.setOnClickPendingIntent(required(context, "id", "live_scene_clock"),
                 PendingIntent.getActivity(context, 38, live,
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
@@ -120,7 +121,7 @@ public final class WidgetMotion {
             }
             clip(context, root, "cat", catPrefix + action.ordinal() + "_", count, 2);
 
-            SceneEngine.Light light = SceneEngine.light(now);
+            SceneEngine.Light light = Sunlight.lightingAt(city,now).state;
             boolean night = light == SceneEngine.Light.NIGHT || light == SceneEngine.Light.DEEP_NIGHT;
             String weather = climate.weather == SceneEngine.Weather.CLEAR && night
                 ? "night" : String.valueOf(climate.weather.ordinal());

@@ -84,7 +84,7 @@ public final class Lighting {
         return of(order[0]);
     }
 
-    private static Lighting mix(Lighting a,Lighting b,float t){
+    static Lighting mix(Lighting a,Lighting b,float t){
         return new Lighting(t<.5f?a.state:b.state,
             ScenePainter.lerp(a.skyTop,b.skyTop,t),ScenePainter.lerp(a.skyMid,b.skyMid,t),
             ScenePainter.lerp(a.skyHorizon,b.skyHorizon,t),blendAmbient(a.ambient,b.ambient,t),

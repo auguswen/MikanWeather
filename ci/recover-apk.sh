@@ -36,6 +36,7 @@ java -jar "$tmp/apktool.jar" d -f "$orig" -o "$tmp/recovered-original"
 tar -czf out/recovered-original.tar.gz -C "$tmp" recovered-original
 java -jar "$tmp/apktool.jar" d -f "$preview" -o "$tmp/recovered-preview"
 python3 ci/compact-widget.py "$tmp/recovered-preview"
+python3 ci/test-package.py "$tmp/recovered-preview"
 # Fail closed if the preview code differs from the known original.
 diff -rq "$tmp/recovered-original/smali" "$tmp/recovered-preview/smali"
 python3 ci/integrate-motion.py "$tmp/recovered-preview" "$tmp/cat-id.txt"
@@ -107,6 +108,8 @@ unset SIGNING_PASSWORD KEY_PASSWORD
 "$bt/apksigner" verify --verbose --print-certs out/MikanWeather-motion-test.apk | tee out/signature.txt
 "$bt/zipalign" -c -v 4 out/MikanWeather-motion-test.apk > out/zipalign.txt
 "$bt/aapt" dump badging out/MikanWeather-motion-test.apk > out/apk-info.txt
+grep -q "^package: name='tw.mikan.weather.widgettest'" out/apk-info.txt
+grep -q "launchable-activity: name='tw.mikan.weather.WeatherActivity'" out/apk-info.txt
 python3 ci/verify-apk.py out/MikanWeather-motion-test.apk | tee out/structural-check.txt
 git rev-parse HEAD > out/source-commit.txt
 shasum -a 256 out/MikanWeather-motion-test.apk > out/output-sha256.txt

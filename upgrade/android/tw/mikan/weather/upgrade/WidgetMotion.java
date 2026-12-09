@@ -10,7 +10,8 @@ import java.util.concurrent.ThreadLocalRandom;
 /** Called once for each original widget update. Launcher plays resource frames locally. */
 public final class WidgetMotion {
  private static int id(Context c,String type,String name){
-  return c.getResources().getIdentifier(name,type,c.getPackageName());
+  int found=c.getResources().getIdentifier(name,type,c.getPackageName());
+  return found!=0?found:c.getResources().getIdentifier(name,type,"tw.mikan.weather");
  }
  private static int required(Context c,String type,String name){
   int r=id(c,type,name);if(r==0)throw new IllegalStateException("Missing "+type+"/"+name);return r;

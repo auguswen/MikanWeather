@@ -27,18 +27,28 @@ def readable(node,size):
              shadowDx="0",shadowDy="1",shadowRadius="2")
 def layout(root):
     assert root.tag=="LinearLayout"
-    left=root.find("./FrameLayout/LinearLayout/LinearLayout")
-    assert left is not None, "Unexpected main layout"
-    setattrs(left,paddingLeft="8dp")
+    row=root.find("./FrameLayout/LinearLayout")
+    assert row is not None and len(row)==2, "Unexpected main layout"
+    left,center=list(row)
+    setattrs(left,paddingLeft="6dp",layout_weight="1.02")
+    setattrs(center,layout_weight="1.0")
     clocks=left.findall("TextClock")
     labels=left.findall("TextView")
     assert len(clocks)==2 and len(labels)==4, "Unexpected clock/weather views"
-    for node,size in zip(clocks,["23sp","9sp"]):
+    for node,size in zip(clocks,["20sp","9sp"]):
         readable(node,size)
         setattrs(node,paddingLeft="0dp",paddingRight="0dp",paddingTop="0dp",paddingBottom="0dp")
-    for node,size in zip(labels,["10sp","20sp","10sp","9sp"]):
+    right=ET.SubElement(row,"LinearLayout")
+    setattrs(right,orientation="vertical",gravity="center_vertical|end",paddingRight="6dp",
+             layout_width="0dp",layout_height="match_parent",layout_weight="1.12")
+    for node,size in zip(labels,["9sp","19sp","9sp","8sp"]):
+        left.remove(node)
+        right.append(node)
         readable(node,size)
-        setattrs(node,paddingTop="0dp",paddingBottom="0dp")
+        setattrs(node,paddingTop="0dp",paddingBottom="0dp",gravity="end",maxLines="2")
+    # The existing clock continues using the launcher's time and date updates.
+    setattrs(clocks[0],background="@drawable/clock_glass",paddingLeft="3dp",paddingRight="3dp")
+    setattrs(clocks[1],gravity="center",layout_width="match_parent")
     frame=root.find("./FrameLayout")
     flipper=frame.find(".//ViewFlipper")
     assert flipper is not None
@@ -60,5 +70,11 @@ def main():
     edit(res/"drawable/rounded.xml",solid)
     edit(res/"drawable/chip.xml",solid)
     edit(res/"layout/widget.xml",layout)
+    glass=ET.Element("shape",{a("shape"):"rectangle"})
+    setattrs(ET.SubElement(glass,"corners"),radius="5dp")
+    setattrs(ET.SubElement(glass,"gradient"),angle="270",startColor="#667B9AB9",
+             centerColor="#99415268",endColor="#66364A64")
+    setattrs(ET.SubElement(glass,"stroke"),width="1dp",color="#66EAF5FF")
+    ET.ElementTree(glass).write(res/"drawable/clock_glass.xml",encoding="utf-8",xml_declaration=True)
     print("Compact 4x2 transparent widget resources patched; original view IDs preserved.")
 if __name__=="__main__": main()

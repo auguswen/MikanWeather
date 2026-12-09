@@ -15,11 +15,10 @@ cat_id=flipper.get(a("id"))
 assert cat_id and cat_id.startswith("@")
 cat_name=cat_id.split("/")[-1]
 flipper.set(a("flipInterval"),"125")
-# AI scene backdrop sits at the very bottom, behind text and the animated sprite layers.
-bg=el("ImageView",id="@+id/scene_bg",layout_width="match_parent",layout_height="match_parent",scaleType="centerCrop",importantForAccessibility="no")
-frame.insert(0,bg)
-# The existing cat resource ID is the one used by original click PendingIntent.
-for index,name in enumerate(("weather_motion","climate_motion","season_motion"),1):
+# Keep the original backdrop ID and put the new effects above it but below the information row.
+backdrop=next(child for child in frame if child.get(a("id"))=="@id/backdrop")
+above_backdrop=list(frame).index(backdrop)+1
+for index,name in enumerate(("weather_motion","climate_motion","season_motion"),above_backdrop):
  v=el("ViewFlipper",id="@+id/"+name,layout_width="match_parent",layout_height="match_parent",autoStart="true",flipInterval="125",importantForAccessibility="no")
  frame.insert(index,v)
 t.write(layout,encoding="utf-8",xml_declaration=True)
@@ -31,7 +30,9 @@ body=m.group()
 needle="invoke-virtual {v11, v13, v14}, Landroid/widget/RemoteViews;->setImageViewResource(II)V"
 assert body.count(needle)==1,"Original register layout changed; refuse unsafe patch"
 assert re.search(r"(?m)^\s*move-object/from16 v0, p0\s*$",body),"Context register not verified"
-hook="\n    invoke-static {v0, v11, v5}, Ltw/mikan/weather/upgrade/WidgetMotion;->apply(Landroid/content/Context;Landroid/widget/RemoteViews;Lorg/json/JSONObject;)V"
+assert ".locals 16" in body and "if-eqz p2" in body,"Pet flag register not verified"
+assert "v15" not in body.split(needle,1)[0],"Motion register already in use"
+hook="\n    move/from16 v15, p2\n    invoke-static {v0, v11, v5, v15}, Ltw/mikan/weather/upgrade/WidgetMotion;->apply(Landroid/content/Context;Landroid/widget/RemoteViews;Lorg/json/JSONObject;Z)V"
 path.write_text(s[:m.start()]+body.replace(needle,needle+hook)+s[m.end():])
 print("Original weather widget hook inserted; cat ID:",cat_name)
 # Write discovered resource name for Java build instead of assuming an R.id name.

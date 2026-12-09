@@ -22,14 +22,14 @@ public final class WidgetMotion {
   for(int r:ids){RemoteViews frame=new RemoteViews(c.getPackageName(),layout);frame.setImageViewResource(image,r);root.addView(target,frame);}
   root.setDisplayedChild(target,0);
  }
- public static void apply(Context c,RemoteViews root,JSONObject json){
+ public static void apply(Context c,RemoteViews root,JSONObject json,boolean pet){
   try{
    ZonedDateTime now=ZonedDateTime.now();int code=json==null?-1:json.optInt("code",-1);
    float wind=json==null?Float.NaN:(float)(json.optDouble("wind",Double.NaN)/3.6);
    SceneEngine.Climate w=new SceneEngine.Climate(code,wind,json==null?Float.NaN:(float)json.optDouble("temp",Double.NaN));
    SceneEngine.Cat cat=SceneEngine.cat(now);SceneEngine.Light light=SceneEngine.light(now);
    SceneEngine.Action[] actions={SceneEngine.Action.IDLE,SceneEngine.Action.WALK,SceneEngine.Action.RUN,SceneEngine.Action.JUMP,SceneEngine.Action.STRETCH,SceneEngine.Action.WASH,SceneEngine.Action.WAVE,SceneEngine.Action.YAWN,SceneEngine.Action.GROOM,SceneEngine.Action.KNEAD,SceneEngine.Action.ROLL,SceneEngine.Action.SIT,SceneEngine.Action.STAND,SceneEngine.Action.TURN,SceneEngine.Action.LOOK_UP,SceneEngine.Action.LIE,SceneEngine.Action.WAKE};
-   SceneEngine.Action action=w.precipitation()?SceneEngine.Action.SHELTER:light==SceneEngine.Light.DEEP_NIGHT?SceneEngine.Action.SLEEP:actions[ThreadLocalRandom.current().nextInt(actions.length)];
+   SceneEngine.Action action=pet?SceneEngine.Action.WAVE:w.precipitation()?SceneEngine.Action.SHELTER:light==SceneEngine.Light.DEEP_NIGHT?SceneEngine.Action.SLEEP:actions[ThreadLocalRandom.current().nextInt(actions.length)];
    boolean night=light==SceneEngine.Light.NIGHT||light==SceneEngine.Light.DEEP_NIGHT;
    String weather=w.weather==SceneEngine.Weather.CLEAR&&night?"night":String.valueOf(w.weather.ordinal());
    String climate=w.cold()?"cold":w.hot()?"heat":w.windy()?"wind":null;
@@ -41,10 +41,12 @@ public final class WidgetMotion {
    if(climate==null)root.removeAllViews(climateView);
    else add(c,root,climateView,"mw_"+climate+"_",count);
    add(c,root,required(c,"id","season_motion"),"ms_"+SceneEngine.termIndex(now)+"_",count);
-   int sceneBg=id(c,"id","scene_bg");
+   int sceneBg=id(c,"id","backdrop");
    if(sceneBg!=0){
-    SceneEngine.Season season=SceneEngine.season(now);
-    int bg=id(c,"drawable","bg_"+season.ordinal()+"_"+light.ordinal());
+    int manual=c.getSharedPreferences("mikan",Context.MODE_PRIVATE).getInt("season",-1);
+    SceneEngine.Season[] seasons=SceneEngine.Season.values();
+    int season=manual>=0&&manual<seasons.length?manual:SceneEngine.season(now).ordinal();
+    int bg=id(c,"drawable","bg_"+season+"_"+light.ordinal());
     if(bg!=0)root.setImageViewResource(sceneBg,bg);
    }
    // Original text, click targets, city, forecast, and background remain intact.

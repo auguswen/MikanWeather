@@ -1,3 +1,5 @@
+> **已淘汰／不得發行（2026-12-10）**：本報告僅為歷史紀錄。2026-12-08 程式化 2.5D 貓咪版本的 APK 與 AAB 已自本分支最新工作樹移除；其雜湊與 Git 歷史保留供追溯。不得用本報告冒充新版驗收。
+
 # MikanWeather 1.1 — Release Test Report
 
 Package `tw.mikan.weather` · versionCode **3** / versionName **1.1** ·

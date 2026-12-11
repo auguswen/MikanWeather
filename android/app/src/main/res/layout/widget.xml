@@ -78,6 +78,38 @@
             android:paddingLeft="13dp"
             android:paddingRight="2dp">
 
+            <TextClock
+                android:id="@+id/clock_time"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:format12Hour="HH:mm"
+                android:format24Hour="HH:mm"
+                android:timeZone="Asia/Taipei"
+                android:includeFontPadding="false"
+                android:singleLine="true"
+                android:textSize="21sp"
+                android:textStyle="bold"
+                android:textColor="#FFFFFF"
+                android:shadowColor="#99000000"
+                android:shadowDy="1"
+                android:shadowRadius="3" />
+
+            <TextClock
+                android:id="@+id/clock_date"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:format12Hour="M/d EEE"
+                android:format24Hour="M/d EEE"
+                android:timeZone="Asia/Taipei"
+                android:includeFontPadding="false"
+                android:singleLine="true"
+                android:ellipsize="end"
+                android:textSize="10sp"
+                android:textColor="#FFFFFF"
+                android:shadowColor="#99000000"
+                android:shadowDy="1"
+                android:shadowRadius="3" />
+
             <TextView
                 android:id="@+id/city"
                 android:layout_width="wrap_content"
@@ -98,7 +130,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:includeFontPadding="false"
-                android:textSize="31sp"
+                android:textSize="27sp"
                 android:textStyle="bold"
                 android:letterSpacing="-0.04"
                 android:textColor="#FFFFFF"

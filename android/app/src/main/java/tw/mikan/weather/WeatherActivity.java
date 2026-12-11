@@ -6,13 +6,27 @@ import android.content.*;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.*;
 import android.widget.*;
 import org.json.*;
 
 public final class WeatherActivity extends Activity implements SharedPreferences.OnSharedPreferenceChangeListener {
     static final String PICK_CITY="tw.mikan.weather.PICK_CITY";
+    private static final int LOCATION_PERMISSION = 41;
+    private final Handler locationHandler = new Handler(Looper.getMainLooper());
+    private final Runnable locationTimeout = () -> {
+        stopLocating();
+        showLocationMessage("定位逾時，請手動選擇城市。");
+    };
+    private LocationListener locationListener;
     private LinearLayout page;
     private ScrollView scroll;
     private final int ink=Color.rgb(41,62,48),muted=Color.rgb(88,107,91),cream=Color.rgb(248,249,243);
@@ -37,7 +51,7 @@ public final class WeatherActivity extends Activity implements SharedPreferences
     @Override public void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);handle(intent);}
     void handle(Intent intent){if(PICK_CITY.equals(intent.getAction())){intent.setAction(null);cities();}}
     @Override public void onStart(){super.onStart();Store.prefs(this).registerOnSharedPreferenceChangeListener(this);render();WeatherJob.request(this,false);}
-    @Override public void onStop(){Store.prefs(this).unregisterOnSharedPreferenceChangeListener(this);super.onStop();}
+    @Override public void onStop(){stopLocating();Store.prefs(this).unregisterOnSharedPreferenceChangeListener(this);super.onStop();}
     @Override public void onSharedPreferenceChanged(SharedPreferences p,String key){render();}
     int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     TextView text(String label,int size,boolean bold,int color){
@@ -67,12 +81,92 @@ public final class WeatherActivity extends Activity implements SharedPreferences
         r.addView(text(right,14,true,ink));
     }
     void cities(){
+        stopLocating();
         new AlertDialog.Builder(this).setTitle("桌面小工具的城市")
             .setSingleChoiceItems(Forecast.NAMES,Store.city(this),(dialog,index)->{
                 Store.prefs(this).edit().putInt("city",index).apply();
                 CatWidget.drawAll(this);WeatherJob.request(this,false);dialog.dismiss();
             }).setNegativeButton("取消",null).show();
     }
+    private void locateCity() {
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION}, LOCATION_PERMISSION);
+            return;
+        }
+        LocationManager manager = getSystemService(LocationManager.class);
+        if (manager == null || !manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+            showLocationMessage("請開啟 GPS，或手動選擇城市。");
+            return;
+        }
+        stopLocating();
+        locationListener = new LocationListener() {
+            @Override public void onLocationChanged(Location location) {
+                if (locationListener != this) return;
+                stopLocating();
+                int nearest = 0;
+                float shortest = Float.MAX_VALUE;
+                float[] result = new float[1];
+                for (int city = 0; city < Forecast.NAMES.length; city++) {
+                    Location.distanceBetween(location.getLatitude(), location.getLongitude(),
+                            Double.parseDouble(Forecast.LAT[city]), Double.parseDouble(Forecast.LON[city]), result);
+                    if (result[0] < shortest) {
+                        shortest = result[0];
+                        nearest = city;
+                    }
+                }
+                if (shortest > 100_000) {
+                    showLocationMessage("附近沒有支援的城市，請手動選擇。");
+                    return;
+                }
+                Store.prefs(WeatherActivity.this).edit().putInt("city", nearest).apply();
+                CatWidget.drawAll(WeatherActivity.this);
+                WeatherJob.request(WeatherActivity.this, false);
+                showLocationMessage("最近的預報城市為 " + Forecast.NAMES[nearest]);
+            }
+
+            @Override public void onProviderDisabled(String provider) {
+                if (locationListener != this) return;
+                stopLocating();
+                showLocationMessage("GPS 已關閉，請手動選擇城市。");
+            }
+
+            @Override public void onProviderEnabled(String provider) {}
+            @Override public void onStatusChanged(String provider, int status, Bundle extras) {}
+        };
+        try {
+            manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 0L, 0f,
+                    locationListener, Looper.getMainLooper());
+            locationHandler.postDelayed(locationTimeout, 20_000L);
+            showLocationMessage("正在搜尋最近的預報城市…");
+        } catch (SecurityException | IllegalArgumentException ex) {
+            stopLocating();
+            showLocationMessage("無法取得 GPS 定位，請手動選擇城市。");
+        }
+    }
+
+    private void stopLocating() {
+        locationHandler.removeCallbacks(locationTimeout);
+        LocationListener listener = locationListener;
+        locationListener = null;
+        LocationManager manager = getSystemService(LocationManager.class);
+        if (listener != null && manager != null) manager.removeUpdates(listener);
+    }
+
+    private void showLocationMessage(String message) {
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode != LOCATION_PERMISSION) return;
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+            locateCity();
+        } else {
+            showLocationMessage("未授權精確定位，可手動選擇城市。");
+        }
+    }
+
     void themes(){
         String[] items={"依月份自動換季","春櫻花園","盛夏海岸","秋楓林間","冬日草原"};
         new AlertDialog.Builder(this).setTitle("季節佈景").setSingleChoiceItems(items,
@@ -112,6 +206,8 @@ public final class WeatherActivity extends Activity implements SharedPreferences
         page.addView(preview,new LinearLayout.LayoutParams(-1,dp(172)));
         gap(12);
         LinearLayout primary=row();button(primary,"加入主畫面",this::pin,true);button(primary,"選擇城市",this::cities,false);
+        LinearLayout location = row();
+        button(location, "GPS 選擇最近的預報城市", this::locateCity, false);
         section("逐時預報");
         JSONArray hours=f.optJSONArray("hours");
         if(hours==null){page.addView(text("連上網路後會自動取得預報。",14,false,muted));}
